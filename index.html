@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>HIM OPT</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#ffffff;--card:#ffffff;--ink:#000000;--muted:#7a6a6e;--line:#eadfe2;--accent:#8a273b;--gold:#d4a73a;--goldsoft:#fbf1d6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding-bottom:70px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 12px 8px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.logo{font-size:22px;font-weight:900;letter-spacing:1px;color:var(--accent)}
+.count{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:8px}
+input.search{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff}
+.btn{border:0;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:700;background:var(--accent);color:#fff;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;cursor:pointer}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip.tag{background:var(--goldsoft);border-color:var(--gold);color:#6b4e0a}
+.chip.tag.on{background:var(--gold);color:#000;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;cursor:pointer}
+.card img{width:100%;aspect-ratio:1/1;object-fit:cover;background:#eee;display:block}
+.card .info{padding:8px 10px 12px}
+.card .name{font-size:13px;line-height:1.25;min-height:32px}
+.card .price{font-weight:800;margin-top:4px;color:var(--accent)}
+.badge{position:absolute;left:8px;top:8px;background:var(--gold);color:#000;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px}
+.heart{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:#fff;border:0;font-size:16px;cursor:pointer}
+.empty{text-align:center;color:var(--muted);padding:60px 20px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:6}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:12px;color:var(--muted);cursor:pointer}
+nav button.on{color:var(--accent);font-weight:800}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
+.sheet.open{display:flex}
+.panel{background:#fff;width:100%;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px}
+.panel h3{margin:0 0 10px}
+.sizes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.size{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer}
+.size.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.big{width:100%;padding:15px;font-size:16px;margin-top:10px}
+.photos{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}
+.photos img{height:260px;border-radius:12px;flex:none}
+.muted{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><div class="logo">HIM OPT</div><div class="count" id="count"></div></div>
+  <div class="row">
+    <input class="search" id="q" placeholder="Найти модель или артикул">
+    <button class="btn" id="fbtn">Сбросить</button>
+  </div>
+  <div class="chips" id="cats"></div>
+  <div class="chips" id="brands"></div>
+</header>
+
+<main id="main"></main>
+
+<nav>
+  <button data-tab="catalog" class="on">Каталог</button>
+  <button data-tab="fav">Избранное</button>
+  <button data-tab="contacts">Контакты</button>
+</nav>
+
+<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+
+<!-- конец первой половины -->
+  <script>
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSpBQDub3VR0BhyA0PsmRxcfY8zSTT1Ptb_RXaQe0E2cK3OD0fwxKFO0FbcKtqiy7CWv3MFoJ4c_VlJ/pub?gid=0&single=true&output=csv';
+const MANAGER = 'bihanyoung7';
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+let items = [];
+let fav = JSON.parse(localStorage.getItem('fav') || '[]');
+const state = { tab: 'catalog', cat: 'Все', brand: 'Все', q: '' };
+
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', inq = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inq) {
+      if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+      else if (c === '"') inq = false;
+      else cur += c;
+    } else if (c === '"') inq = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (c !== '\r') cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+
+function fixLink(u) {
+  const m = u.match(/\/d\/([^/]+)/) || u.match(/[?&]id=([^&]+)/);
+  return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800' : u;
+}
+
+async function load() {
+  try {
+    const res = await fetch(CSV_URL);
+    const rows = parseCSV(await res.text());
+    rows.shift();
+    items = rows.filter(r => r[0] && r[1]).map(r => ({
+      art: r[0].trim(), name: r[1].trim(), brand: (r[2] || '').trim(),
+      cat: (r[3] || '').trim(), price: r[4] || '', rowPrice: r[5] || '',
+      rowQty: r[6] || '', sizes: (r[7] || '').split(/[\s,\/]+/).filter(Boolean),
+      photos: (r[8] || '').split(/[\s,;]+/).filter(Boolean).map(fixLink),
+      tags: (r[9] || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
+      stock: !/^(нет|no|0)$/i.test((r[10] || 'да').trim())
+    })).filter(i => i.stock);
+  } catch (e) {
+    document.getElementById('main').innerHTML = '<div class="empty">Не удалось загрузить каталог</div>';
+    return;
+  }
+  render();
+}
+
+function money(v) {
+  const n = String(v).replace(/[^0-9]/g, '');
+  return n ? Number(n).toLocaleString('ru-RU') + ' ₽' : '';
+}
+
+function filtered() {
+  return items.filter(i => {
+    if (state.tab === 'fav' && !fav.includes(i.art)) return false;
+    if (state.cat !== 'Все') {
+      const c = state.cat.toLowerCase();
+      const own = i.cat.toLowerCase();
+      if (['мужские', 'женские', 'унисекс'].includes(c)) {
+        if (own !== c && own !== 'унисекс') return false;
+      } else if (!i.tags.includes(c)) return false;
+    }
+    if (state.brand !== 'Все' && i.brand !== state.brand) return false;
+    const q = state.q.toLowerCase();
+    if (q && !(i.name + ' ' + i.art + ' ' + i.brand).toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function chips(el, list, key, isTag) {
+  el.innerHTML = '';
+  ['Все', ...list].forEach(v => {
+    const b = document.createElement('div');
+    b.className = 'chip' + (isTag && v !== 'Все' ? ' tag' : '') + (state[key] === v ? ' on' : '');
+    b.textContent = v;
+    b.onclick = () => { state[key] = v; render(); };
+    el.appendChild(b);
+  });
+}
+
+function render() {
+  const main = document.getElementById('main');
+  const isCatalog = state.tab !== 'contacts';
+  document.querySelector('header').style.display = isCatalog ? '' : 'none';
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
+
+  if (!isCatalog) {
+    main.innerHTML = '<div class="panel" style="border-radius:0"><h3>HIM OPT</h3>' +
+      '<p>Рынок Дордой Европа, -1 ряд, 29 павильон</p>' +
+      '<button class="btn big" onclick="openChat()">Написать в Телеграм</button>' +
+      '<p class="muted">Цены и наличие уточняйте в чате.</p></div>';
+    return;
+  }
+
+  const brands = [...new Set(items.map(i => i.brand).filter(Boolean))];
+  const tags = [...new Set(items.flatMap(i => i.tags))].map(t => t[0].toUpperCase() + t.slice(1));
+  chips(document.getElementById('cats'), ['Мужские', 'Женские', 'Унисекс', ...tags], 'cat', true);
+  chips(document.getElementById('brands'), brands, 'brand', false);
+
+  const list = filtered();
+  document.getElementById('count').textContent = list.length + ' моделей';
+  if (!list.length) { main.innerHTML = '<div class="empty">Ничего не найдено</div>'; return; }
+
+  main.innerHTML = '<div class="grid">' + list.map(i =>
+    '<div class="card" onclick="openItem(\'' + i.art + '\')">' +
+    (i.tags.includes('хит') ? '<span class="badge">ХИТ</span>' : (i.tags.includes('новинка') ? '<span class="badge">NEW</span>' : '')) +
+    '<button class="heart" onclick="event.stopPropagation();toggleFav(\'' + i.art + '\')">' + (fav.includes(i.art) ? '❤️' : '🤍') + '</button>' +
+    '<img loading="lazy" src="' + (i.photos[0] || '') + '" alt="">' +
+    '<div class="info"><div class="name">' + i.name + '</div><div class="price">' + money(i.price) + '</div></div></div>'
+  ).join('') + '</div>';
+}
+
+function toggleFav(art) {
+  fav = fav.includes(art) ? fav.filter(a => a !== art) : [...fav, art];
+  localStorage.setItem('fav', JSON.stringify(fav));
+  render();
+}
+
+function openChat(text) {
+  const url = 'https://t.me/' + MANAGER + (text ? '?text=' + encodeURIComponent(text) : '');
+  if (tg) tg.openTelegramLink(url); else window.open(url, '_blank');
+}
+
+function openItem(art) {
+  const i = items.find(x => x.art === art);
+  let chosen = null;
+  const panel = document.getElementById('panel');
+  const draw = () => {
+    panel.innerHTML =
+      '<div class="photos">' + i.photos.map(p => '<img src="' + p + '">').join('') + '</div>' +
+      '<h3>' + i.name + '</h3><div class="muted">Арт: ' + i.art + ' · ' + i.brand + '</div>' +
+      '<p><b>' + money(i.price) + '</b> за пару' +
+      (i.rowPrice ? '<br><b>' + money(i.rowPrice) + '</b> за ряд' + (i.rowQty ? ' (' + i.rowQty + ' пар)' : '') : '') + '</p>' +
+      '<div class="muted">Размеры</div><div class="sizes">' +
+      i.sizes.map(s => '<div class="size' + (chosen === s ? ' on' : '') + '" data-s="' + s + '">' + s + '</div>').join('') + '</div>' +
+      '<button class="btn big" id="ask">Написать</button>';
+    panel.querySelectorAll('.size').forEach(el => el.onclick = () => { chosen = el.dataset.s; draw(); });
+    document.getElementById('ask').onclick = () => {
+      openChat('Здравствуйте! Интересует ' + i.name + ', арт. ' + i.art + (chosen ? ', размер ' + chosen : ''));
+    };
+  };
+  draw();
+  document.getElementById('sheet').classList.add('open');
+}
+
+document.getElementById('sheet').onclick = e => { if (e.target.id === 'sheet') e.target.classList.remove('open'); };
+document.getElementById('q').oninput = e => { state.q = e.target.value; render(); };
+document.getElementById('fbtn').onclick = () => { state.cat = 'Все'; state.brand = 'Все'; state.q = ''; document.getElementById('q').value = ''; render(); };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; render(); });
+
+load();
+</script>
+</body>
+</html>
+Это файл index.html для мини-аппа. Его целиком копируешь в репозиторий him-opt на Гитхабе. Ниже код по частям, части идут подряд и склеиваются в один файл.
+Часть 1. Каркас и стили
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>HIM OPT</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#ffffff;--card:#ffffff;--ink:#000000;--muted:#7a6a6e;--line:#eadfe2;--accent:#8a273b;--hot:#8a273b;--gold:#d4a73a;--goldsoft:#fbf1d6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding-bottom:70px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 12px 8px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.logo{font-size:22px;font-weight:900;letter-spacing:1px}
+.count{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:8px}
+input.search{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff}
+.btn{border:0;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:700;background:var(--accent);color:#fff;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;cursor:pointer}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip.tag{background:var(--goldsoft);border-color:var(--gold);color:#6b4e0a}
+.chip.tag.on{background:var(--gold);color:#000;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.card{background:var(--card);border-radius:14px;overflow:hidden;position:relative;cursor:pointer}
+.card img{width:100%;aspect-ratio:1/1;object-fit:cover;background:#ddd;display:block}
+.card .info{padding:8px 10px 12px}
+.card .name{font-size:13px;line-height:1.25;min-height:32px}
+.card .price{font-weight:800;margin-top:4px}
+.badge{position:absolute;left:8px;top:8px;background:var(--gold);color:#000;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px}
+.heart{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:#fff;border:0;font-size:16px;cursor:pointer}
+.empty{text-align:center;color:var(--muted);padding:60px 20px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:6}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:12px;color:var(--muted);cursor:pointer}
+nav button.on{color:var(--ink);font-weight:800}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
+.sheet.open{display:flex}
+.panel{background:#fff;width:100%;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px}
+.panel h3{margin:0 0 10px}
+.sizes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.size{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer}
+.size.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.card .price{color:var(--accent)}
+.big{width:100%;padding:15px;font-size:16px;margin-top:10px}
+.photos{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}
+.photos img{height:260px;border-radius:12px;flex:none}
+.muted{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+Часть 2. Страница и логика
+Вместо слова MANAGER_USERNAME в коде впиши свой ник в Телеграме без собачки. Ссылка на таблицу уже вставлена.
+<header>
+  <div class="top"><div class="logo">HIM OPT</div><div class="count" id="count"></div></div>
+  <div class="row">
+    <input class="search" id="q" placeholder="Найти модель или артикул">
+    <button class="btn" id="fbtn">Фильтры</button>
+  </div>
+  <div class="chips" id="cats"></div>
+  <div class="chips" id="brands"></div>
+</header>
+
+<main id="main"></main>
+
+<nav>
+  <button data-tab="catalog" class="on">Каталог</button>
+  <button data-tab="fav">Избранное</button>
+  <button data-tab="contacts">Контакты</button>
+</nav>
+
+<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+
+<script>
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSpBQDub3VR0BhyA0PsmRxcfY8zSTT1Ptb_RXaQe0E2cK3OD0fwxKFO0FbcKtqiy7CWv3MFoJ4c_VlJ/pub?gid=0&single=true&output=csv';
+const MANAGER = 'MANAGER_USERNAME';
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+let items = [];
+let fav = JSON.parse(localStorage.getItem('fav') || '[]');
+const state = { tab: 'catalog', cat: 'Все', brand: 'Все', q: '', size: null };
+
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', inq = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inq) {
+      if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+      else if (c === '"') inq = false;
+      else cur += c;
+    } else if (c === '"') inq = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (c !== '\r') cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+
+function firstPhoto(s) {
+  return (s || '').split(/[\s,;]+/).filter(Boolean);
+}
+
+function fixLink(u) {
+  const m = u.match(/\/d\/([^/]+)/) || u.match(/[?&]id=([^&]+)/);
+  return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800' : u;
+}
+
+async function load() {
+  const res = await fetch(CSV_URL);
+  const rows = parseCSV(await res.text());
+  rows.shift();
+  items = rows.filter(r => r[0] && r[1]).map(r => ({
+    art: r[0].trim(), name: r[1].trim(), brand: (r[2] || '').trim(),
+    cat: (r[3] || '').trim(), price: r[4] || '', rowPrice: r[5] || '',
+    rowQty: r[6] || '', sizes: (r[7] || '').split(/[\s,\/]+/).filter(Boolean),
+    photos: firstPhoto(r[8]).map(fixLink),
+    tags: (r[9] || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
+    stock: !/^(нет|no|0)$/i.test((r[10] || 'да').trim())
+  })).filter(i => i.stock);
+  render();
+}
+Часть 3. Каталог, карточка товара и кнопка «Написать»
+Эта часть идёт сразу после второй, в том же файле, внутри того же блока script.
+function money(v) {
+  const n = String(v).replace(/[^0-9]/g, '');
+  return n ? Number(n).toLocaleString('ru-RU') + ' ₽' : '';
+}
+
+function filtered() {
+  return items.filter(i => {
+    if (state.tab === 'fav' && !fav.includes(i.art)) return false;
+    if (state.cat !== 'Все') {
+      const c = state.cat.toLowerCase();
+      const own = i.cat.toLowerCase();
+      if (['мужские', 'женские', 'унисекс'].includes(c)) {
+        if (own !== c && own !== 'унисекс') return false;
+      } else if (!i.tags.includes(c)) return false;
+    }
+    if (state.brand !== 'Все' && i.brand !== state.brand) return false;
+    if (state.size && !i.sizes.includes(state.size)) return false;
+    const q = state.q.toLowerCase();
+    if (q && !(i.name + ' ' + i.art + ' ' + i.brand).toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function chips(el, list, key, extra) {
+  el.innerHTML = '';
+  ['Все', ...list].forEach(v => {
+    const b = document.createElement('div');
+    b.className = 'chip' + (extra ? ' tag' : '') + (state[key] === v ? ' on' : '');
+    b.textContent = v;
+    b.onclick = () => { state[key] = v; render(); };
+    el.appendChild(b);
+  });
+}
+
+function render() {
+  const main = document.getElementById('main');
+  const catalog = state.tab !== 'contacts';
+  document.querySelector('header').style.display = catalog ? '' : 'none';
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
+
+  if (state.tab === 'contacts') {
+    main.innerHTML = '<div class="panel" style="border-radius:0"><h3>HIM OPT</h3>' +
+      '<p>Рынок Дордой Европа, -1 ряд, 29 павильон</p>' +
+      '<button class="btn big" onclick="openChat()">Написать в Телеграм</button>' +
+      '<p class="muted">Цены и наличие уточняйте в чате.</p></div>';
+    return;
+  }
+
+  const brands = [...new Set(items.map(i => i.brand).filter(Boolean))];
+  const tags = [...new Set(items.flatMap(i => i.tags))];
+  chips(document.getElementById('cats'), ['Мужские', 'Женские', 'Унисекс', ...tags.map(t => t[0].toUpperCase() + t.slice(1))], 'cat');
+  chips(document.getElementById('brands'), brands, 'brand');
+
+  const list = filtered();
+  document.getElementById('count').textContent = list.length + ' моделей';
+  if (!list.length) { main.innerHTML = '<div class="empty">Ничего не найдено</div>'; return; }
+
+  main.innerHTML = '<div class="grid">' + list.map(i =>
+    '<div class="card" onclick="openItem(\'' + i.art + '\')">' +
+    (i.tags.includes('хит') ? '<span class="badge">ХИТ</span>' : (i.tags.includes('новинка') ? '<span class="badge">NEW</span>' : '')) +
+    '<button class="heart" onclick="event.stopPropagation();toggleFav(\'' + i.art + '\')">' + (fav.includes(i.art) ? '❤️' : '🤍') + '</button>' +
+    '<img loading="lazy" src="' + (i.photos[0] || '') + '" alt="">' +
+    '<div class="info"><div class="name">' + i.name + '</div><div class="price">' + money(i.price) + '</div></div></div>'
+  ).join('') + '</div>';
+}
+
+function toggleFav(art) {
+  fav = fav.includes(art) ? fav.filter(a => a !== art) : [...fav, art];
+  localStorage.setItem('fav', JSON.stringify(fav));
+  render();
+}
+
+function openChat(text) {
+  const url = 'https://t.me/' + MANAGER + (text ? '?text=' + encodeURIComponent(text) : '');
+  if (tg) tg.openTelegramLink(url); else window.open(url, '_blank');
+}
+
+function openItem(art) {
+  const i = items.find(x => x.art === art);
+  let chosen = null;
+  const panel = document.getElementById('panel');
+  const draw = () => {
+    panel.innerHTML =
+      '<div class="photos">' + i.photos.map(p => '<img src="' + p + '">').join('') + '</div>' +
+      '<h3>' + i.name + '</h3><div class="muted">Арт: ' + i.art + ' · ' + i.brand + '</div>' +
+      '<p><b>' + money(i.price) + '</b> за пару' +
+      (i.rowPrice ? '<br><b>' + money(i.rowPrice) + '</b> за ряд' + (i.rowQty ? ' (' + i.rowQty + ' пар)' : '') : '') + '</p>' +
+      '<div class="muted">Размеры</div><div class="sizes">' +
+      i.sizes.map(s => '<div class="size' + (chosen === s ? ' on' : '') + '" data-s="' + s + '">' + s + '</div>').join('') + '</div>' +
+      '<button class="btn big" id="ask">Написать</button>';
+    panel.querySelectorAll('.size').forEach(el => el.onclick = () => { chosen = el.dataset.s; draw(); });
+    document.getElementById('ask').onclick = () => {
+      openChat('Здравствуйте! Интересует ' + i.name + ', арт. ' + i.art + (chosen ? ', размер ' + chosen : ''));
+    };
+  };
+  draw();
+  document.getElementById('sheet').classList.add('open');
+}
+
+document.getElementById('sheet').onclick = e => { if (e.target.id === 'sheet') e.target.classList.remove('open'); };
+document.getElementById('q').oninput = e => { state.q = e.target.value; render(); };
+document.getElementById('fbtn').onclick = () => { state.cat = 'Все'; state.brand = 'Все'; state.size = null; state.q = ''; document.getElementById('q').value = ''; render(); };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; render(); });
+
+load();
+</script>
+</body>
+</html>
