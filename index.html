@@ -8,10 +8,10 @@
 <style>
 :root{--bg:#ffffff;--card:#ffffff;--ink:#000000;--muted:#7a6a6e;--line:#eadfe2;--accent:#8a273b;--gold:#d4a73a;--goldsoft:#fbf1d6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding-bottom:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'SF Pro Display','Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding-bottom:70px;-webkit-font-smoothing:antialiased}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 12px 8px;border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.logo{font-size:22px;font-weight:900;letter-spacing:1px;color:var(--accent)}
+.logo{font-size:24px;font-weight:900;letter-spacing:3px;color:var(--accent)}
 .count{font-size:12px;color:var(--muted)}
 .row{display:flex;gap:8px}
 input.search{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff}
@@ -26,7 +26,7 @@ input.search{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;cursor:pointer}
 .card img{width:100%;aspect-ratio:1/1;object-fit:cover;background:#eee;display:block}
 .card .info{padding:8px 10px 12px}
-.card .name{font-size:13px;line-height:1.25;min-height:32px}
+.card .name{font-size:13px;line-height:1.3;min-height:34px;font-weight:500}
 .card .price{font-weight:800;margin-top:4px;color:var(--accent)}
 .badge{position:absolute;left:8px;top:8px;background:var(--gold);color:#000;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px}
 .heart{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:#fff;border:0;font-size:16px;cursor:pointer}
@@ -42,8 +42,14 @@ nav button.on{color:var(--accent);font-weight:800}
 .size{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer}
 .size.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .big{width:100%;padding:15px;font-size:16px;margin-top:10px}
-.photos{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}
-.photos img{height:260px;border-radius:12px;flex:none}
+.gal{position:relative;margin-bottom:10px}
+.photos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:14px}
+.photos::-webkit-scrollbar{display:none}
+.photos img{width:100%;flex:none;scroll-snap-align:center;aspect-ratio:1/1;object-fit:cover;background:#eee}
+.arr{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:var(--accent);font-size:26px;line-height:1;cursor:pointer}
+.arr.l{left:8px}
+.arr.r{right:8px}
+.cnt{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:10px}
 .muted{color:var(--muted);font-size:13px}
 </style>
 </head>
@@ -67,9 +73,7 @@ nav button.on{color:var(--accent);font-weight:800}
 </nav>
 
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
-
-<!-- конец первой половины -->
-  <script>
+<script>
 const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSpBQDub3VR0BhyA0PsmRxcfY8zSTT1Ptb_RXaQe0E2cK3OD0fwxKFO0FbcKtqiy7CWv3MFoJ4c_VlJ/pub?gid=0&single=true&output=csv';
 const MANAGER = 'bihanyoung7';
 const tg = window.Telegram && Telegram.WebApp;
@@ -98,7 +102,7 @@ function parseCSV(text) {
 
 function fixLink(u) {
   const m = u.match(/\/d\/([^/]+)/) || u.match(/[?&]id=([^&]+)/);
-  return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800' : u;
+  return m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=w900' : u;
 }
 
 async function load() {
@@ -203,14 +207,21 @@ function openItem(art) {
   const panel = document.getElementById('panel');
   const draw = () => {
     panel.innerHTML =
-      '<div class="photos">' + i.photos.map(p => '<img src="' + p + '">').join('') + '</div>' +
+      '<div class="gal"><div class="photos" id="ph">' + i.photos.map(p => '<img src="' + p + '" referrerpolicy="no-referrer">').join('') + '</div>' + (i.photos.length > 1 ? '<button class="arr l" id="pl">‹</button><button class="arr r" id="pr">›</button><div class="cnt" id="pc">1 / ' + i.photos.length + '</div>' : '') + '</div>' +
       '<h3>' + i.name + '</h3><div class="muted">Арт: ' + i.art + ' · ' + i.brand + '</div>' +
       '<p><b>' + money(i.price) + '</b> за пару' +
       (i.rowPrice ? '<br><b>' + money(i.rowPrice) + '</b> за ряд' + (i.rowQty ? ' (' + i.rowQty + ' пар)' : '') : '') + '</p>' +
       '<div class="muted">Размеры</div><div class="sizes">' +
       i.sizes.map(s => '<div class="size' + (chosen === s ? ' on' : '') + '" data-s="' + s + '">' + s + '</div>').join('') + '</div>' +
       '<button class="btn big" id="ask">Написать</button>';
-    panel.querySelectorAll('.size').forEach(el => el.onclick = () => { chosen = el.dataset.s; draw(); });
+    panel.querySelectorAll('.size').forEach(el => el.onclick = () => { chosen = (chosen === el.dataset.s ? null : el.dataset.s); draw(); });
+    const ph = document.getElementById('ph');
+    if (ph && i.photos.length > 1) {
+      const go = d => { ph.scrollBy({ left: d * ph.clientWidth, behavior: 'smooth' }); };
+      document.getElementById('pl').onclick = () => go(-1);
+      document.getElementById('pr').onclick = () => go(1);
+      ph.onscroll = () => { const n = Math.round(ph.scrollLeft / ph.clientWidth) + 1; document.getElementById('pc').textContent = n + ' / ' + i.photos.length; };
+    }
     document.getElementById('ask').onclick = () => {
       openChat('Здравствуйте! Интересует ' + i.name + ', арт. ' + i.art + (chosen ? ', размер ' + chosen : ''));
     };
@@ -228,8 +239,6 @@ load();
 </script>
 </body>
 </html>
-Это файл index.html для мини-аппа. Его целиком копируешь в репозиторий him-opt на Гитхабе. Ниже код по частям, части идут подряд и склеиваются в один файл.
-Часть 1. Каркас и стили
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -280,81 +289,6 @@ nav button.on{color:var(--ink);font-weight:800}
 .muted{color:var(--muted);font-size:13px}
 </style>
 </head>
-<body>
-Часть 2. Страница и логика
-Вместо слова MANAGER_USERNAME в коде впиши свой ник в Телеграме без собачки. Ссылка на таблицу уже вставлена.
-<header>
-  <div class="top"><div class="logo">HIM OPT</div><div class="count" id="count"></div></div>
-  <div class="row">
-    <input class="search" id="q" placeholder="Найти модель или артикул">
-    <button class="btn" id="fbtn">Фильтры</button>
-  </div>
-  <div class="chips" id="cats"></div>
-  <div class="chips" id="brands"></div>
-</header>
-
-<main id="main"></main>
-
-<nav>
-  <button data-tab="catalog" class="on">Каталог</button>
-  <button data-tab="fav">Избранное</button>
-  <button data-tab="contacts">Контакты</button>
-</nav>
-
-<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
-
-<script>
-const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSpBQDub3VR0BhyA0PsmRxcfY8zSTT1Ptb_RXaQe0E2cK3OD0fwxKFO0FbcKtqiy7CWv3MFoJ4c_VlJ/pub?gid=0&single=true&output=csv';
-const MANAGER = 'MANAGER_USERNAME';
-const tg = window.Telegram && Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
-
-let items = [];
-let fav = JSON.parse(localStorage.getItem('fav') || '[]');
-const state = { tab: 'catalog', cat: 'Все', brand: 'Все', q: '', size: null };
-
-function parseCSV(text) {
-  const rows = []; let row = [], cur = '', inq = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inq) {
-      if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; }
-      else if (c === '"') inq = false;
-      else cur += c;
-    } else if (c === '"') inq = true;
-    else if (c === ',') { row.push(cur); cur = ''; }
-    else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
-    else if (c !== '\r') cur += c;
-  }
-  if (cur || row.length) { row.push(cur); rows.push(row); }
-  return rows;
-}
-
-function firstPhoto(s) {
-  return (s || '').split(/[\s,;]+/).filter(Boolean);
-}
-
-function fixLink(u) {
-  const m = u.match(/\/d\/([^/]+)/) || u.match(/[?&]id=([^&]+)/);
-  return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800' : u;
-}
-
-async function load() {
-  const res = await fetch(CSV_URL);
-  const rows = parseCSV(await res.text());
-  rows.shift();
-  items = rows.filter(r => r[0] && r[1]).map(r => ({
-    art: r[0].trim(), name: r[1].trim(), brand: (r[2] || '').trim(),
-    cat: (r[3] || '').trim(), price: r[4] || '', rowPrice: r[5] || '',
-    rowQty: r[6] || '', sizes: (r[7] || '').split(/[\s,\/]+/).filter(Boolean),
-    photos: firstPhoto(r[8]).map(fixLink),
-    tags: (r[9] || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
-    stock: !/^(нет|no|0)$/i.test((r[10] || 'да').trim())
-  })).filter(i => i.stock);
-  render();
-}
-Часть 3. Каталог, карточка товара и кнопка «Написать»
-Эта часть идёт сразу после второй, в том же файле, внутри того же блока script.
 function money(v) {
   const n = String(v).replace(/[^0-9]/g, '');
   return n ? Number(n).toLocaleString('ru-RU') + ' ₽' : '';
