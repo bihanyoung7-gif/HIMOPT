@@ -65,6 +65,7 @@ nav button.on{color:var(--accent);font-weight:800}
     <button class="btn" id="fbtn">Фильтры <span id="fn"></span></button>
   </div>
   <div class="chips" id="cats"></div>
+  <div class="chips" id="kinds"></div>
   <div class="chips" id="brands"></div>
 </header>
 
@@ -88,7 +89,8 @@ if (tg) { tg.ready(); tg.expand(); }
 
 let items = [];
 let fav = JSON.parse(localStorage.getItem('fav') || '[]');
-const state = { tab: 'catalog', cat: 'Все', brand: 'Все', q: '', tag: 'Все' };
+const state = { tab: 'catalog', cat: 'Все', brand: 'Все', q: '', tag: 'Все', kind: 'Все' };
+const ICON = { 'Мужские': '👟', 'Женские': '👠', 'Унисекс': '✨', 'Кроссовки': '👟', 'Туфли': '👠', 'Сапоги': '🥾', 'Сланцы': '🩴' };
 
 function parseCSV(text) {
   const rows = []; let row = [], cur = '', inq = false;
@@ -135,7 +137,7 @@ async function load() {
 
 function money(v) {
   const n = String(v).replace(/[^0-9]/g, '');
-  return n ? Number(n).toLocaleString('ru-RU') + ' ₽' : '';
+  return n ? Number(n).toLocaleString('ru-RU') + ' сом' : '';
 }
 
 function filtered() {
@@ -147,6 +149,7 @@ function filtered() {
       if (own !== c && own !== 'унисекс') return false;
     }
     if (state.tag !== 'Все' && !i.tags.includes(state.tag.toLowerCase())) return false;
+    if (state.kind !== 'Все' && !i.tags.includes(state.kind.toLowerCase())) return false;
     if (state.brand !== 'Все' && i.brand !== state.brand) return false;
     const q = state.q.toLowerCase();
     if (q && !(i.name + ' ' + i.art + ' ' + i.brand).toLowerCase().includes(q)) return false;
@@ -159,7 +162,7 @@ function chips(el, list, key, isTag) {
   ['Все', ...list].forEach(v => {
     const b = document.createElement('div');
     b.className = 'chip' + (isTag && v !== 'Все' ? ' tag' : '') + (state[key] === v ? ' on' : '');
-    b.textContent = v;
+    b.textContent = (ICON[v] ? ICON[v] + ' ' : '') + v;
     b.onclick = () => { state[key] = v; render(); };
     el.appendChild(b);
   });
@@ -181,6 +184,7 @@ function render() {
 
   const brands = [...new Set(items.map(i => i.brand).filter(Boolean))];
   chips(document.getElementById('cats'), ['Мужские', 'Женские', 'Унисекс'], 'cat', false);
+  chips(document.getElementById('kinds'), ['Кроссовки', 'Туфли', 'Сапоги', 'Сланцы'], 'kind', false);
   chips(document.getElementById('brands'), brands, 'brand', false);
   document.getElementById('fn').textContent = state.tag !== 'Все' ? '1' : '';
 
@@ -253,7 +257,7 @@ document.getElementById('fbtn').onclick = () => {
     wrap.appendChild(b);
   });
   document.getElementById('fok').onclick = () => { document.getElementById('fsheet').classList.remove('open'); render(); };
-  document.getElementById('freset').onclick = () => { state.cat = 'Все'; state.brand = 'Все'; state.tag = 'Все'; state.q = ''; document.getElementById('q').value = ''; document.getElementById('fsheet').classList.remove('open'); render(); };
+  document.getElementById('freset').onclick = () => { state.cat = 'Все'; state.brand = 'Все'; state.tag = 'Все'; state.kind = 'Все'; state.q = ''; document.getElementById('q').value = ''; document.getElementById('fsheet').classList.remove('open'); render(); };
   document.getElementById('fsheet').classList.add('open');
 };
 document.getElementById('fsheet').onclick = e => { if (e.target.id === 'fsheet') e.target.classList.remove('open'); };
