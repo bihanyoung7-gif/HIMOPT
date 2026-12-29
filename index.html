@@ -108,6 +108,7 @@ function parseCSV(text) {
 }
 
 function fixLink(u) {
+  if (!/^https?:/i.test(u)) return location.href.split('?')[0].replace(/[^/]*$/, '') + u;
   const m = u.match(/\/d\/([^/]+)/) || u.match(/[?&]id=([^&]+)/);
   return m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=w900' : u;
 }
