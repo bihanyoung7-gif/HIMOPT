@@ -8,7 +8,7 @@
 <style>
 :root{--ink:#000;--muted:#7a6a6e;--line:#eadfe2;--accent:#8a273b;--cream:#fbf3df;--creamline:#ecdcb4}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#fff;color:var(--ink);font-family:-apple-system,'SF Pro Display','Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding-bottom:76px;-webkit-font-smoothing:antialiased}
+body{margin:0;background:#fff;color:var(--ink);font-family:-apple-system,'SF Pro Display','Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased}
 header{padding:12px 12px 4px}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .logo{font-size:24px;font-weight:900;letter-spacing:3px;color:var(--accent)}
@@ -58,11 +58,52 @@ header{padding:12px 12px 4px}
 .price{font-weight:800;margin-top:4px;color:var(--accent)}
 .empty{text-align:center;color:var(--muted);padding:60px 20px}
 .fly{position:fixed;z-index:30;color:#e5172f;font-size:26px;pointer-events:none;transition:transform .7s cubic-bezier(.5,-.3,.7,1),opacity .7s}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:6}
-nav button{flex:1;border:0;background:none;padding:12px 0 14px;font-size:12px;color:var(--muted);cursor:pointer}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;min-width:0;border:0;background:none;padding:8px 0 10px;font-size:11px;font-weight:600;font-family:inherit;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button.on{color:var(--accent);font-weight:800}
-#favn{display:inline-block;min-width:17px;margin-left:3px;border-radius:9px;background:#e5172f;color:#fff;font-size:11px;font-weight:800;padding:1px 4px}
+.ico{position:relative;display:block;width:27px;height:27px}
+.ico svg{width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico .b{fill:transparent;transition:fill .25s,stroke .25s}
+.ico .d{transition:stroke .25s}
+nav button.on .b{fill:currentColor}
+nav button.on .d{stroke:#fff}
+nav button[data-tab="fav"].on .ico{color:#e5172f}
+nav button.jump .ico{animation:jump .55s ease}
+@keyframes jump{0%{transform:none}30%{transform:translateY(-9px) scale(1.18)}55%{transform:translateY(0) scale(1.12,.86)}75%{transform:translateY(-3px) scale(.97,1.04)}100%{transform:none}}
+#favn{position:absolute;left:17px;top:-4px;min-width:16px;border-radius:9px;background:#e5172f;color:#fff;font-size:10px;line-height:14px;font-weight:800;padding:0 4px;border:1px solid #fff}
 #favn:empty{display:none}
+.page{padding:16px 12px}
+nav button{position:relative}
+nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;height:3px;margin-left:-11px;border-radius:2px;background:currentColor}
+.head{display:flex;align-items:center;justify-content:space-between}
+.head h2{margin:0}
+.round{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer;color:#000}
+.round.spin{animation:spin .6s ease}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero{text-align:center;padding:34px 14px}
+.hero .big-ico{font-size:58px;line-height:1.2}
+.hero h3{margin:12px 0 6px;font-size:17px}
+.hero p{margin:0 auto 18px;max-width:300px;color:var(--muted);font-size:14px;line-height:1.45}
+.bonus{border:1px solid var(--creamline);border-radius:20px;background:linear-gradient(160deg,var(--cream),#f6e9ea);padding:14px;margin-bottom:14px}
+.bonus .cap{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.bonus .title{font-size:24px;font-weight:900;color:var(--accent);margin:2px 0 4px}
+.bonus p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+.invite{display:block;width:100%;margin-top:12px;padding:13px;border:0;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(138,39,59,.14);font:inherit;font-weight:800;font-size:15px;color:#000;cursor:pointer}
+.invite small{display:block;font-weight:500;font-size:12px;color:var(--muted);margin-top:2px}
+.invite:active{transform:scale(.97)}
+.bonus .fbox{background:#fff;margin:10px 0 0}
+.page h2{margin:0 0 6px;font-size:21px}
+.order{display:flex;gap:10px;border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:10px}
+.order img{width:76px;height:76px;flex:none;object-fit:cover;border-radius:10px;background:#eee}
+.order .txt{flex:1;min-width:0}
+.order .acts{display:flex;gap:8px;margin-top:8px}
+.order .btn{padding:7px 12px;font-size:13px}
+.user{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ava{width:58px;height:58px;flex:none;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{border:1px solid var(--creamline);background:var(--cream);border-radius:14px;padding:12px;font:inherit;font-size:13px;text-align:left;color:#000;cursor:pointer}
+.stat b{display:block;font-size:22px;color:var(--accent)}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.open{display:flex}
 .panel{background:#fff;width:100%;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px}
@@ -92,9 +133,10 @@ nav button.on{color:var(--accent);font-weight:800}
 </header>
 <main id="main"><div class="empty">Загружаем каталог…</div></main>
 <nav>
-  <button data-tab="catalog" class="on">Каталог</button>
-  <button data-tab="fav">Избранное <span id="favn"></span></button>
-  <button data-tab="contacts">Контакты</button>
+  <button data-tab="catalog" class="on"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path class="d" d="M10 20.5V15h4v5.500"/></svg></span>Каталог</button>
+  <button data-tab="fav"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M12 20.3 4.600 13a4.900 4.900 0 0 1 7-6.9l.4.4.4-.4a4.900 4.900 0 0 1 7 6.900z"/></svg><span id="favn"></span></span>Избранное</button>
+  <button data-tab="orders"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path class="d" d="M4.500 7.800 12 12l7.500-4.200M12 12v8.500"/></svg></span>Заказы</button>
+  <button data-tab="profile"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M3 8a1.500 1.500 0 0 1 1.500-1.500h15A1.500 1.500 0 0 1 21 8v2a2 2 0 0 0 0 4v2a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 16v-2a2 2 0 0 0 0-4z"/><path class="d" d="M9 10h6M9 14h6"/></svg></span>Профиль</button>
 </nav>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <div class="sheet" id="fsheet"><div class="panel" id="fpanel"></div></div>
@@ -116,6 +158,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 
 let items = [], fav = [], sizesOpen = false;
 try { fav = JSON.parse(localStorage.getItem('fav') || '[]'); } catch (e) {}
+let orders = [];
+try { orders = JSON.parse(localStorage.getItem('orders') || '[]'); } catch (e) {}
 const state = {tab:'catalog', cat:'Все', tags:[], brands:[], sizes:[], q:''};
 
 function parseCSV(text) {
@@ -225,6 +269,7 @@ function badges(i) {
 function favCount() {
   $('favn').textContent = items.filter(i => fav.includes(i.art)).length || '';
 }
+function jump(tab) { tab.classList.remove('jump'); void tab.offsetWidth; tab.classList.add('jump'); }
 function fly(from) {
   const tab = document.querySelector('[data-tab="fav"]');
   const a = from.getBoundingClientRect(), b = tab.getBoundingClientRect();
@@ -235,7 +280,7 @@ function fly(from) {
   h.getBoundingClientRect();
   h.style.transform = 'translate(' + (b.left + b.width / 2 - a.left - 13) + 'px,' + (b.top - a.top) + 'px) scale(.5)';
   h.style.opacity = '.3';
-  setTimeout(() => { h.remove(); tab.classList.remove('pop'); void tab.offsetWidth; tab.classList.add('pop'); }, 700);
+  setTimeout(() => { h.remove(); jump(tab); }, 700);
 }
 function toggleFav(art, btn, card) {
   fav = flip(fav, art);
@@ -253,18 +298,13 @@ const heart = art => '<button class="heart' + (fav.includes(art) ? ' on' : '') +
 function render() {
   const main = $('main');
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
-  document.querySelector('header').style.display = state.tab === 'contacts' ? 'none' : '';
+  const own = state.tab === 'orders' || state.tab === 'profile';
   ['quick','brands'].forEach(id => $(id).style.display = state.tab === 'catalog' ? '' : 'none');
   document.querySelector('.row').style.display = state.tab === 'catalog' ? '' : 'none';
+  if (own) $('count').textContent = 'Моделей: ' + items.length;
   favCount();
-  if (state.tab === 'contacts') {
-    main.innerHTML = '<div class="panel" style="border-radius:0"><h3>HIM OPT</h3><p>' + ADDRESS + '</p>' +
-      '<button class="btn big" id="write">Написать в Телеграм</button><button class="btn big light" id="share">Поделиться магазином</button>' +
-      '<p class="muted">Цены и наличие уточняйте в чате.</p></div>';
-    $('write').onclick = () => openLink('https://t.me/' + MANAGER);
-    $('share').onclick = () => openLink('https://t.me/share/url?url=' + encodeURIComponent(BOT_LINK) + '&text=' + encodeURIComponent('HIM OPT: обувь с Дордоя'));
-    return;
-  }
+  if (state.tab === 'orders') { drawOrders(); return; }
+  if (state.tab === 'profile') { drawProfile(); return; }
   const n = (state.cat !== 'Все' ? 1 : 0) + state.tags.length + state.brands.length + state.sizes.length;
   $('fn').textContent = n || '';
   drawHeader();
@@ -285,6 +325,62 @@ function render() {
 }
 function openLink(url) { if (tg && tg.initData && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); }
 
+const write = text => openLink('https://t.me/' + MANAGER + (text ? '?text=' + encodeURIComponent(text) : ''));
+const askText = o => 'Здравствуйте! Интересует ' + o.name + ', арт. ' + o.art + (o.size ? ', размер ' + o.size : '');
+function saveOrders() { try { localStorage.setItem('orders', JSON.stringify(orders)); } catch (e) {} }
+function addOrder(i, size) {
+  orders = orders.filter(o => !(o.art === i.art && o.size === size));
+  orders.unshift({art:i.art, name:i.name, size:size, price:i.price, photo:i.photos[0] || '', time:Date.now()});
+  orders = orders.slice(0, 50);
+  saveOrders();
+  if (state.tab === 'orders') render();
+}
+function drawOrders() {
+  const main = $('main');
+  const head = '<div class="head"><h2>Мои заказы</h2><button class="round" id="refresh" aria-label="Обновить">↻</button></div>';
+  const bind = () => { $('refresh').onclick = e => { e.target.classList.remove('spin'); void e.target.offsetWidth; e.target.classList.add('spin'); setTimeout(load, 600); }; };
+  if (!orders.length) {
+    main.innerHTML = '<div class="page">' + head + '<div class="hero"><div class="big-ico">📦</div><h3>Здесь появятся ваши заказы</h3>' +
+      '<p>Выберите пару в каталоге и нажмите «Написать». Модель сохранится на этом экране.</p><button class="btn" id="tocat">👟 Перейти в каталог</button></div></div>';
+    bind();
+    $('tocat').onclick = () => goTab('catalog');
+    return;
+  }
+  main.innerHTML = '<div class="page">' + head + '<div class="muted">Модели, по которым вы нажимали «Написать» с этого телефона. Наличие и статус уточняйте в чате.</div>' +
+    orders.map(o => '<div class="order">' + (o.photo ? '<img referrerpolicy="no-referrer" src="' + esc(o.photo) + '" alt="">' : '') +
+      '<div class="txt"><div class="name">' + esc(o.name) + '</div><div class="muted">Арт: ' + esc(o.art) + (o.size ? ' · размер ' + esc(o.size) : '') + ' · ' + new Date(o.time).toLocaleDateString('ru-RU') + '</div>' +
+      '<div class="price">' + money(o.price) + '</div><div class="acts"><button class="btn again">Написать ещё раз</button><button class="btn light del">Убрать</button></div></div></div>').join('') + '</div>';
+  bind();
+  main.querySelectorAll('.order').forEach((el, k) => {
+    el.querySelector('.again').onclick = () => write(askText(orders[k]));
+    el.querySelector('.del').onclick = () => { orders.splice(k, 1); saveOrders(); render(); };
+  });
+}
+function drawProfile() {
+  const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+  const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || 'Гость';
+  $('main').innerHTML = '<div class="page">' +
+    '<div class="bonus"><div class="cap">Бонусы за друзей</div><div class="title">Скоро</div><p>Бонусная программа пока не запущена. А пригласить друга в магазин можно уже сейчас.</p>' +
+    '<button class="invite" id="share">👥 Пригласить друга<small>Поделиться ссылкой на магазин</small></button>' +
+    '<details class="fbox"><summary>Как получить бонусы?</summary><div>Условия объявим, когда запустим программу. Вопросы можно задать в чате.</div></details></div>' +
+    '<div class="user"><div class="ava">' + (u.photo_url ? '<img src="' + esc(u.photo_url) + '" alt="">' : esc([...name][0])) + '</div>' +
+    '<div><h2>' + esc(name) + '</h2>' + (u.username ? '<div class="muted">@' + esc(u.username) + '</div>' : '') + '</div></div>' +
+    '<div class="stats"><button class="stat" id="sfav"><b>' + items.filter(i => fav.includes(i.art)).length + '</b>в избранном</button>' +
+    '<button class="stat" id="sord"><b>' + orders.length + '</b>в заказах</button></div>' +
+    '<b>HIM OPT</b><p>' + ADDRESS + '</p>' +
+    '<button class="btn big" id="write">Написать в Телеграм</button>' +
+    '<p class="muted">Цены и наличие уточняйте в чате.</p></div>';
+  $('sfav').onclick = () => goTab('fav');
+  $('sord').onclick = () => goTab('orders');
+  $('write').onclick = () => write('');
+  $('share').onclick = () => openLink('https://t.me/share/url?url=' + encodeURIComponent(BOT_LINK) + '&text=' + encodeURIComponent('HIM OPT: обувь с Дордоя'));
+}
+function goTab(t) {
+  state.tab = t; render(); window.scrollTo(0, 0);
+  jump(document.querySelector('[data-tab="' + t + '"]'));
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+}
+
 function openItem(i) {
   let chosen = null;
   $('panel').innerHTML = '<button class="close">×</button><h3>' + esc(i.name) + '</h3><div class="gal">' + strip(i) + '</div>' +
@@ -301,7 +397,7 @@ function openItem(i) {
     chosen = chosen === el.textContent ? null : el.textContent;
     els.forEach(x => x.classList.toggle('on', x.textContent === chosen));
   });
-  $('ask').onclick = () => openLink('https://t.me/' + MANAGER + '?text=' + encodeURIComponent('Здравствуйте! Интересует ' + i.name + ', арт. ' + i.art + (chosen ? ', размер ' + chosen : '')));
+  $('ask').onclick = () => { addOrder(i, chosen); write(askText({name:i.name, art:i.art, size:chosen})); };
 }
 
 function openFilters() {
@@ -331,7 +427,7 @@ $('fbtn').onclick = openFilters;
 $('q').oninput = e => { state.q = e.target.value; render(); };
 $('sheet').onclick = e => { if (e.target.id === 'sheet') $('sheet').classList.remove('open'); };
 $('fsheet').onclick = e => { if (e.target.id === 'fsheet') { $('fsheet').classList.remove('open'); render(); } };
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; render(); });
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => goTab(b.dataset.tab));
 load();
 </script>
 </body>
