@@ -221,6 +221,9 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
 .card .dots{gap:2px;padding:4px}
 .card .dots i{width:3px}
 .card .dots i.on{width:9px}
+.coin{width:42px;height:42px;font-size:22px;text-decoration:none}
+.bt b{font-size:15px}
+.bt small{font-size:12px}
 </style>
 </head>
 <body>
@@ -247,7 +250,7 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
   <div class="grip"></div>
   <span class="tag">📦 HIM OPT</span>
   <h3 class="ttl">Условия заказа</h3>
-  <p class="rules">🚚 Доставка из Бишкека.<br>🏬 Самовывоз: Дордой Европа, 1 ряд, 25 павильон.<br>👟 Мужская и женская обувь, цены за пару и за ряд указаны в карточке.<br>📏 Поможем подобрать размер по длине стельки.<br>💳 Оплату обсудим в чате после подтверждения наличия.<br>📦 Сроки и стоимость доставки сообщим после оформления заказа.</p>
+  <p class="rules">🎁 Новым клиентам 100 бонусов на первую покупку.<br>🚚 Доставка из Бишкека.<br>🏬 Самовывоз: Дордой Европа, 1 ряд, 25 павильон.<br>👟 Мужская и женская обувь, цены за пару и за ряд указаны в карточке.<br>📏 Поможем подобрать размер по длине стельки.<br>💳 Оплату обсудим в чате после подтверждения наличия.<br>📦 Сроки и стоимость доставки сообщим после оформления заказа.</p>
   <div class="two"><button class="btn dark" id="tok">Понятно</button><button class="btn out" id="twrite">💬 Написать</button></div>
 </div></div>
 <div class="sheet" id="fsheet"><div class="panel" id="fpanel"></div></div>
@@ -357,7 +360,7 @@ const num = fn => '<small>' + items.filter(fn).length + '</small>';
 
 function drawStrip() {
   const has = bonus && bonus.bonus > 0;
-  $('bstrip').innerHTML = '<div class="bstrip"><span class="coin">с</span><div class="bt">' +
+  $('bstrip').innerHTML = '<div class="bstrip"><span class="coin">🎁</span><div class="bt">' +
     (has ? '<b>' + bonus.bonus + ' бонусов на вашем счёте</b><small>Оплатите ими до 20% заказа · 1 бонус = 1 сом</small>'
          : '<b>Получите бонусы</b><small>Пригласите друга: +30 за вход и +200 с его заказа</small>') +
     '</div><button id="bgo">' + (has ? 'Списать' : 'Получить') + '</button></div>';
@@ -490,7 +493,7 @@ function bonusBlock() {
   const b = bonus, today = b && b.today !== undefined ? b.today : null;
   return '<div class="bonus">' +
     '<div class="btop"><div><div class="cap">Бонусный баланс</div><div class="title">' + (b ? b.bonus : '…') + ' бонусов</div></div><button class="mini inv">👥 Пригласить друга · +200</button></div>' +
-    '<p>1 бонус = 1 сом. Бонусами можно оплатить до 20% стоимости покупки.</p>' +
+    '<p>🎁 Новым клиентам 100 бонусов на первую покупку.<br>1 бонус = 1 сом. Бонусами можно оплатить до 20% стоимости покупки.</p>' +
     (b ? '' : '<p>Баланс виден, когда приложение открыто из бота.</p>') +
     '<div class="friends"><div class="fhead"><b>👥 Бонусы за друзей</b><span class="pill">максимум 1 приглашённый за сутки</span></div>' +
     '<div class="tiles"><div class="tile"><div class="th"><b class="g">+30 сом</b><span>ЗА ВХОД</span></div><p>Сразу, как друг перейдёт по вашей ссылке</p><small>Лимит: максимум 1 приглашённый за сутки</small></div>' +
@@ -498,7 +501,7 @@ function bonusBlock() {
     (b ? '<div class="today">' + (today === null ? '' : '<div class="th"><span>За вход друзей сегодня: <b>' + today + ' из 1</b></span><span class="avail">Доступно сегодня: ' + (1 - today) + '</span></div>') +
       '<div class="muted">Приглашено друзей: <b>' + b.invited + '</b> · Заказали: <b>' + b.bought + '</b></div></div>' : '') +
     '<button class="invite inv">👥 Пригласить друга<small>Поделиться ссылкой (+100 сом другу в подарок)</small></button></div>' +
-    '<details class="fbox"><summary>Как получить бонусы?</summary><div>1. Отправьте другу персональную ссылку.<br>2. Друг сразу получает <b>100 бонусов</b> на первую покупку.<br>3. Вам <b>+30 бонусов</b>, как только друг запустит бота.<br>4. И ещё <b>+200 бонусов после его первого выполненного заказа</b>.<br>5. Бонусами можно оплатить до 20% стоимости покупки (1 бонус = 1 сом).</div></details>' +
+    '<details class="fbox"><summary>Как получить бонусы?</summary><div>🎁 Каждый новый клиент получает <b>100 бонусов</b> в подарок на первую покупку.<br><br>1. Отправьте другу персональную ссылку.<br>2. Друг сразу получает <b>100 бонусов</b> на первую покупку.<br>3. Вам <b>+30 бонусов</b>, как только друг запустит бота.<br>4. И ещё <b>+200 бонусов после его первого выполненного заказа</b>.<br>5. Бонусами можно оплатить до 20% стоимости покупки (1 бонус = 1 сом).</div></details>' +
     (b ? '<p class="code">Ваш код: <b>' + b.id + '</b></p>' : '') + '</div>';
 }
 function invite() {
