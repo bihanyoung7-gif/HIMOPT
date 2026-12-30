@@ -152,11 +152,28 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
 .friends .invite{box-shadow:0 3px 14px rgba(0,0,0,.18)}
 .bonus .code{margin-top:10px;text-align:center}
 .bonus .code b{color:#fff}
+.topr{display:flex;align-items:center;gap:8px}
+.topr .count{white-space:nowrap}
+.terms{border:1px solid var(--line);border-radius:999px;background:#f7f3f4;color:#000;font:inherit;font-size:12px;font-weight:800;padding:6px 11px;cursor:pointer;transition:transform .15s}
+.terms:active{transform:scale(.93)}
+.dot{position:relative;width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+.dot::after{content:'';position:absolute;inset:0;border-radius:50%;background:var(--accent);animation:pulse 2.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.6}45%,100%{transform:scale(3.4);opacity:0}}
+#tsheet .panel{animation:up .3s ease}
+@keyframes up{from{transform:translateY(100%)}}
+.grip{width:38px;height:4px;border-radius:3px;background:#ddd;margin:0 auto 16px}
+.tag{display:inline-block;background:#000;color:#fff;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:800}
+.panel .ttl{margin:10px 0;font-size:20px;font-weight:900}
+.rules{font-size:14px;line-height:1.75;margin:0 0 18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:env(safe-area-inset-bottom,0px)}
+.two .btn{padding:15px}
+.btn.dark{background:#000}
+.btn.out{background:#fff;color:#000;border:1px solid var(--line)}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><div class="logo">HIM OPT</div><div class="count" id="count"></div></div>
+  <div class="top"><div class="logo">HIM OPT</div><div class="topr"><button class="terms" id="terms">Условия</button><span class="dot"></span><span class="count" id="count"></span></div></div>
   <div class="row">
     <input class="search" id="q" placeholder="Найти модель или артикул">
     <button class="btn" id="fbtn">Фильтры <span id="fn"></span></button>
@@ -172,6 +189,13 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
   <button data-tab="profile"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="b" cx="12" cy="8" r="4.3"/><path class="b" d="M4 20.500c0-4.200 3.600-6.500 8-6.500s8 2.300 8 6.500z"/></svg></span>Профиль</button>
 </nav>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+<div class="sheet" id="tsheet"><div class="panel">
+  <div class="grip"></div>
+  <span class="tag">📦 HIM OPT</span>
+  <h3 class="ttl">Условия заказа</h3>
+  <p class="rules">🚚 Доставка из Бишкека.<br>🏬 Самовывоз: Дордой Европа, 1 ряд, 25 павильон.<br>👟 Мужская и женская обувь, цены за пару и за ряд указаны в карточке.<br>📏 Поможем подобрать размер по длине стельки.<br>💳 Оплату обсудим в чате после подтверждения наличия.<br>📦 Сроки и стоимость доставки сообщим после оформления заказа.</p>
+  <div class="two"><button class="btn dark" id="tok">Понятно</button><button class="btn out" id="twrite">💬 Написать</button></div>
+</div></div>
 <div class="sheet" id="fsheet"><div class="panel" id="fpanel"></div></div>
 <script>
 const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSpBQDub3VR0BhyA0PsmRxcfY8zSTT1Ptb_RXaQe0E2cK3OD0fwxKFO0FbcKtqiy7CWv3MFoJ4c_VlJ/pub?gid=0&single=true&output=csv';
@@ -244,6 +268,7 @@ async function load() {
   }
   render();
 }
+const models = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'модель' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'модели' : 'моделей');
 const money = v => { const n = String(v).replace(/\D/g, ''); return n ? Number(n).toLocaleString('ru-RU') + ' сом' : ''; };
 const tagList = () => [...new Set(items.flatMap(i => i.tags))].filter(t => !HIDE.includes(t));
 const brandList = () => [...new Set(items.map(i => i.brand).filter(Boolean))];
@@ -343,7 +368,7 @@ function render() {
   const own = state.tab === 'orders' || state.tab === 'profile';
   ['quick','brands'].forEach(id => $(id).style.display = state.tab === 'catalog' ? '' : 'none');
   document.querySelector('.row').style.display = state.tab === 'catalog' ? '' : 'none';
-  if (own) $('count').textContent = 'Моделей: ' + items.length;
+  if (own) $('count').textContent = models(items.length);
   favCount();
   if (state.tab === 'orders') { drawOrders(); return; }
   if (state.tab === 'profile') { drawProfile(); return; }
@@ -351,7 +376,7 @@ function render() {
   $('fn').textContent = n || '';
   drawHeader();
   const list = filtered();
-  $('count').textContent = 'Моделей: ' + list.length;
+  $('count').textContent = models(list.length);
   if (!list.length) { main.innerHTML = '<div class="empty">' + (state.tab === 'fav' ? 'В избранном пока пусто' : 'Ничего не найдено') + '</div>'; return; }
   main.innerHTML = '<div class="grid">' + list.map(i =>
     '<div class="card"><div class="pic">' + strip(i) + badges(i) + heart(i.art) + '</div>' +
@@ -486,6 +511,10 @@ function openFilters() {
   $('fsheet').classList.add('open');
 }
 $('fbtn').onclick = openFilters;
+$('terms').onclick = () => $('tsheet').classList.add('open');
+$('tok').onclick = () => $('tsheet').classList.remove('open');
+$('tsheet').onclick = e => { if (e.target.id === 'tsheet') $('tsheet').classList.remove('open'); };
+$('twrite').onclick = () => write('Здравствуйте! Хочу уточнить условия заказа.' + (bonus ? ' Мой код: ' + bonus.id : ''));
 $('q').oninput = e => { state.q = e.target.value; render(); };
 $('sheet').onclick = e => { if (e.target.id === 'sheet') $('sheet').classList.remove('open'); };
 $('fsheet').onclick = e => { if (e.target.id === 'fsheet') { $('fsheet').classList.remove('open'); render(); } };
