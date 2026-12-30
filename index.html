@@ -253,11 +253,37 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
 .bar .two .btn{padding:14px 6px}
 .btn.out.bold{border:1.5px solid #000}
 .btn.mgr{display:block;width:100%;margin-top:8px;padding:12px;background:#f1efef;color:#000}
+.logo{font-size:21px;letter-spacing:1px;white-space:nowrap}
+.topr{gap:6px}
+.topr .count{font-size:12px}
+.terms{padding:6px 9px}
+.bag{position:relative;display:flex;align-items:center;gap:4px;height:34px;min-width:34px;justify-content:center;border:1px solid var(--line);border-radius:999px;background:#f7f3f4;color:#000;font:inherit;font-size:12px;font-weight:800;padding:0 7px;cursor:pointer;white-space:nowrap}
+.bag.full{border-color:#000;background:#fff}
+.bag em{position:absolute;right:-4px;top:-5px;min-width:16px;border-radius:9px;background:#000;color:#fff;font-style:normal;font-size:10px;line-height:16px;padding:0 4px}
+.cbar{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:6;display:none;justify-content:space-between;align-items:center;background:#000;color:#fff;border-radius:14px;padding:13px 14px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.cbar.on{display:flex;animation:up .3s ease}
+body.hascart{padding-bottom:calc(136px + env(safe-area-inset-bottom,0px))}
+.toast{position:fixed;left:50%;bottom:150px;z-index:40;transform:translate(-50%,10px);max-width:80%;width:max-content;background:#000;color:#fff;border-radius:14px;padding:12px 16px;font-size:13px;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:.25s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.hint{margin:4px 0 8px;border:1px solid var(--line);border-radius:12px;background:#f4f2f2;padding:10px 12px;font-size:13px}
+.hint span{background:#000;color:#fff;border-radius:7px;padding:3px 7px;font-size:11px;font-weight:900;margin-right:6px}
+#cart .shi{margin-right:2px}
+.cname{font-weight:800;font-size:13px}
+.qty{display:flex;align-items:center;gap:6px;margin-top:8px}
+.qty button{width:30px;height:30px;border:0;border-radius:9px;background:#f1efef;font-size:18px;cursor:pointer;color:#000}
+.qty b{min-width:22px;text-align:center}
+.qty .rm{margin-left:auto;background:none;color:var(--muted)}
+.sum{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px}
+.sum small{color:var(--muted)}
+.sum strong{font-size:24px;font-weight:900}
+@media(max-width:429px){#count.hide{display:none}}
+@media(max-width:374px){.logo{letter-spacing:0;font-size:19px}}
+.bag .shi{width:21px;height:21px}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><div class="logo">HIM OPT</div><div class="topr"><button class="terms" id="terms">Условия</button><span class="dot"></span><span class="count" id="count"></span></div></div>
+  <div class="top"><div class="logo">HIM OPT</div><div class="topr"><button class="terms" id="terms">Условия</button><span class="dot"></span><span class="count" id="count"></span><button class="bag" id="bag" aria-label="Корзина"></button></div></div>
   <div class="row">
     <input class="search" id="q" placeholder="Найти модель или артикул">
     <button class="fbtn" id="fbtn"><span class="fico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.6"/><circle cx="15" cy="16" r="2.6"/></svg></span><span class="ftxt"><b>Фильтры <span id="fn"></span></b><small>размеры и бренды</small></span></button>
@@ -274,6 +300,9 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
   <button data-tab="profile"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="b" cx="12" cy="8" r="4.3"/><path class="b" d="M4 20.500c0-4.200 3.600-6.500 8-6.500s8 2.300 8 6.500z"/></svg></span>Профиль</button>
 </nav>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+<div class="cbar" id="cbar"></div>
+<div class="sheet" id="csheet"><div class="panel" id="cpanel"></div></div>
+<div class="toast" id="toast"></div>
 <div class="sheet" id="nsheet"><div class="panel" id="npanel"></div></div>
 <div class="sheet" id="tsheet"><div class="panel">
   <div class="grip"></div>
@@ -466,6 +495,7 @@ function render() {
   document.querySelector('.row').style.display = state.tab === 'catalog' ? '' : 'none';
   if (own) $('count').textContent = models(items.length);
   favCount();
+  updateCart();
   if (state.tab === 'orders') { drawOrders(); return; }
   if (state.tab === 'profile') { drawProfile(); return; }
   const n = (state.cat !== 'Все' ? 1 : 0) + state.tags.length + state.brands.length + state.sizes.length;
@@ -587,6 +617,66 @@ function openShared() {
   const i = p.startsWith('p_') && items.find(x => x.art === p.slice(2));
   if (i) openItem(i);
 }
+let cart = [], useBonus = false;
+try { cart = JSON.parse(localStorage.getItem('cart') || '[]').map(c => ({art:c.art, size:c.size || null, qty:c.qty || 1})); } catch (e) {}
+const priceOf = i => Number(String(i.price).replace(/\D/g, ''));
+const som = n => n.toLocaleString('ru-RU') + ' сом';
+const pairs = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'пара' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'пары' : 'пар');
+function cartLines() { return cart.map(c => ({c, i:items.find(x => x.art === c.art)})).filter(l => l.i); }
+function cartSum() {
+  const lines = cartLines();
+  return {lines, qty:lines.reduce((n, l) => n + l.c.qty, 0), total:lines.reduce((n, l) => n + priceOf(l.i) * l.c.qty, 0)};
+}
+function saveCart() { try { localStorage.setItem('cart', JSON.stringify(cart)); } catch (e) {} updateCart(); }
+function updateCart() {
+  const {qty, total} = cartSum();
+  $('bag').innerHTML = BAG + (qty ? '<span>' + som(total) + '</span><em>' + qty + '</em>' : '');
+  $('bag').classList.toggle('full', !!qty);
+  $('count').classList.toggle('hide', !!qty);
+  const show = qty && (state.tab === 'catalog' || state.tab === 'fav');
+  $('cbar').innerHTML = show ? '<span>🛒 ' + pairs(qty) + ' · ' + som(total) + '</span><b>Оформить ›</b>' : '';
+  $('cbar').classList.toggle('on', !!show);
+  document.body.classList.toggle('hascart', !!show);
+}
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text; $('toast').classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2000);
+}
+function openCart() { drawCart(); $('csheet').classList.add('open'); }
+const closeCart = () => $('csheet').classList.remove('open');
+function drawCart() {
+  const {lines, qty, total} = cartSum();
+  const off = bonus ? Math.min(bonus.bonus, Math.floor(total * 0.2)) : 0;
+  const used = useBonus ? off : 0;
+  $('cpanel').innerHTML = '<div class="grip"></div><h3 class="ttl">🛒 Корзина</h3>' + (!qty
+    ? '<div class="empty">В корзине пока пусто</div><button class="btn big out" id="cgo">Продолжить покупки</button>'
+    : lines.map(l => '<div class="order">' + (l.i.photos[0] ? '<img referrerpolicy="no-referrer" src="' + esc(l.i.photos[0]) + '" alt="">' : '') +
+        '<div class="txt"><div class="cname">' + esc(l.i.name) + '</div><div class="muted">арт. ' + esc(l.i.art) + (l.c.size ? ' · размер ' + esc(l.c.size) + ' EU' : '') + '</div>' +
+        '<div class="price">' + som(priceOf(l.i) * l.c.qty) + '</div><div class="muted">(' + som(priceOf(l.i)) + ' × ' + l.c.qty + ')</div>' +
+        '<div class="qty"><button class="minus">−</button><b>' + l.c.qty + '</b><button class="plus">+</button><button class="rm" aria-label="Убрать">×</button></div></div></div>').join('') +
+      '<div class="sum"><span><b>Итого</b> <small>цены за пару</small></span><strong>' + som(total - used) + '</strong></div>' +
+      (used ? '<div class="muted">Вы списываете ' + used + ' бонусов (было ' + som(total) + ')</div>' : '') +
+      (off > 0 ? '<div class="pbonus"><div><b>🟡 У вас ' + bonus.bonus + ' бонусов</b><small>Можно списать до ' + som(off) + ' (до 20% заказа)</small></div><button id="cuse">' + (used ? 'Отменить' : 'Списать') + '</button></div>' : '') +
+      '<button class="btn big dark" id="corder">Оформить заказ</button><button class="btn big out" id="cgo">Продолжить покупки</button>');
+  $('cgo').onclick = closeCart;
+  if (!qty) return;
+  $('cpanel').querySelectorAll('.order').forEach((el, k) => {
+    const c = lines[k].c;
+    el.querySelector('.minus').onclick = () => { c.qty = Math.max(1, c.qty - 1); saveCart(); drawCart(); };
+    el.querySelector('.plus').onclick = () => { c.qty = Math.min(99, c.qty + 1); saveCart(); drawCart(); };
+    el.querySelector('.rm').onclick = () => { cart = cart.filter(x => x !== c); saveCart(); drawCart(); };
+  });
+  if (off > 0) $('cuse').onclick = () => { useBonus = !useBonus; drawCart(); };
+  $('corder').onclick = () => {
+    const text = 'Здравствуйте! Хочу оформить заказ:\n' + lines.map((l, n) => (n + 1) + '. ' + l.i.name + ', арт. ' + l.i.art + (l.c.size ? ', размер ' + l.c.size : '') + ' × ' + l.c.qty).join('\n') +
+      '\nИтого: ' + som(total - used) + (used ? ' (списать ' + used + ' бонусов)' : '') + (bonus ? '\nМой код: ' + bonus.id : '');
+    lines.forEach(l => addOrder(l.i, l.c.size));
+    cart = []; useBonus = false; saveCart(); closeCart(); render();
+    write(text);
+  };
+}
+const BAG = '<svg class="shi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 3.5h2.8l2.4 11.2h10.6l2.2-8H6.2"/><circle cx="9.3" cy="19.3" r="1.5"/><circle cx="17" cy="19.3" r="1.5"/></svg>';
 function openItem(i) {
   let chosen = null;
   const seen = recent.filter(a => a !== i.art).map(a => items.find(x => x.art === a)).filter(Boolean).slice(0, 10);
@@ -606,7 +696,7 @@ function openItem(i) {
     '<div class="pprice">' + money(i.price) + ' <small>за пару</small></div>' +
     (money(i.rowPrice) ? '<div class="muted"><b>' + money(i.rowPrice) + '</b> за ряд' + (i.rowQty ? ' (' + esc(i.rowQty) + ' пар)' : '') + '</div>' : '') +
     (i.sizes.length ? '<div class="stitle">Выберите размер (EUR):</div><div class="sizes">' +
-      i.sizes.map(v => '<div class="size" data-s="' + esc(v) + '"><b>' + esc(v) + '</b><small>' + cm(v) + '</small></div>').join('') + '</div>' +
+      i.sizes.map(v => '<div class="size" data-s="' + esc(v) + '"><b>' + esc(v) + '</b><small>' + cm(v) + '</small></div>').join('') + '</div><div class="hint" id="hint" hidden></div>' +
       '<details class="stable"><summary>📏 Таблица размеров этой модели</summary><table><tr><th>Размер EU</th><th>Длина стельки</th></tr>' +
       i.sizes.map(v => '<tr><td>' + esc(v) + '</td><td>' + (cm(v) || 'уточняйте') + '</td></tr>').join('') + '</table></details>' : '') +
     '<div class="muted code">Код модели: ' + esc(i.art) + '</div>' +
@@ -616,7 +706,7 @@ function openItem(i) {
     '<button class="btn big out" id="nosize">Нет нужного размера — спросить</button>' +
     '<button class="btn big bell" id="notify">🔔 Уведомить о поступлении размера</button>' +
     row('Другие расцветки и похожие', similar(i)) + row('Вы недавно смотрели', seen) +
-    '<details class="stable how"><summary>Как заказать и вернуть</summary><div>1. Выберите модель и размер, нажмите «Заказать».<br>2. Мы подтвердим наличие и обсудим оплату в чате.<br>3. Доставка из Бишкека или самовывоз: Дордой Европа, 1 ряд, 25 павильон.<br>4. Возврат и обмен: условия уточните в чате до оплаты.</div></details>' +
+    '<details class="stable how"><summary>Как заказать и вернуть</summary><div>' + document.querySelector('#tsheet .rules').innerHTML + '</div></details>' +
     '<div class="two acts"><button class="btn out favb"></button><button class="btn out sh">' + SHARE_ICON + ' Поделиться</button></div>' +
     '<div class="bar"><div class="two"><button class="btn dark" id="cart"></button><button class="btn out bold" id="ask">⚡ Заказать</button></div>' +
     '<button class="btn mgr" id="mgr">💬 Написать менеджеру</button></div>';
@@ -629,6 +719,9 @@ function openItem(i) {
   els.forEach(el => el.onclick = () => {
     chosen = chosen === el.dataset.s ? null : el.dataset.s;
     els.forEach(x => x.classList.toggle('on', x.dataset.s === chosen));
+    $('hint').hidden = !chosen;
+    if (chosen) $('hint').innerHTML = '<span>' + esc(chosen) + ' EUR</span> Длина стельки ' + (cm(chosen) ? '<b>~' + cm(chosen) + '</b>' : 'уточняйте');
+    paintCart();
   });
   const about = () => i.name + ', арт. ' + i.art;
   const paint = () => {
@@ -658,16 +751,14 @@ function openItem(i) {
   $('notify').onclick = () => openNotify(i);
   $('ask').onclick = () => { addOrder(i, chosen); write('Здравствуйте! Хочу заказать ' + about() + (chosen ? ', размер ' + chosen : '') + (bonus ? '. Мой код: ' + bonus.id : '')); };
   $('mgr').onclick = () => write('Здравствуйте! Вопрос по модели ' + about() + (bonus ? '. Мой код: ' + bonus.id : ''));
-  let cart = [];
-  try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) {}
-  const paintCart = () => { $('cart').textContent = cart.some(c => c.art === i.art) ? '✓ В корзине' : '🛍 В корзину'; };
+  function paintCart() { $('cart').innerHTML = BAG + ' В корзину' + (chosen ? ' · ' + esc(chosen) : ''); }
   paintCart();
   $('cart').onclick = () => {
-    const had = cart.some(c => c.art === i.art);
-    cart = cart.filter(c => c.art !== i.art);
-    if (!had) cart.push({art:i.art, size:chosen});
-    try { localStorage.setItem('cart', JSON.stringify(cart)); } catch (e) {}
-    paintCart();
+    if (i.sizes.length && !chosen) { toast('Сначала выберите размер'); const t = $('panel').querySelector('.stitle'); if (t) t.scrollIntoView({behavior:'smooth', block:'center'}); return; }
+    const c = cart.find(x => x.art === i.art && x.size === chosen);
+    if (c) c.qty++; else cart.push({art:i.art, size:chosen, qty:1});
+    saveCart();
+    toast('🛒 В корзине: ' + i.name + (chosen ? ', ' + chosen + ' EU' : ''));
     $('cart').classList.remove('pop'); void $('cart').offsetWidth; $('cart').classList.add('pop');
     if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
   };
@@ -723,6 +814,9 @@ function openFilters() {
   $('fsheet').classList.add('open');
 }
 $('fbtn').onclick = openFilters;
+$('bag').onclick = openCart;
+$('cbar').onclick = openCart;
+$('csheet').onclick = e => { if (e.target.id === 'csheet') closeCart(); };
 $('nsheet').onclick = e => { if (e.target.id === 'nsheet') $('nsheet').classList.remove('open'); };
 $('terms').onclick = () => $('tsheet').classList.add('open');
 $('tok').onclick = () => $('tsheet').classList.remove('open');
