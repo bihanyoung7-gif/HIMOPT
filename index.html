@@ -169,6 +169,58 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
 .two .btn{padding:15px}
 .btn.dark{background:#000}
 .btn.out{background:#fff;color:#000;border:1px solid var(--line)}
+.fbtn{display:flex;align-items:center;gap:8px;flex:none;border:1px solid var(--line);border-radius:14px;background:#fff;color:#000;font:inherit;padding:5px 10px 5px 6px;text-align:left;cursor:pointer;transition:transform .15s}
+.fbtn:active{transform:scale(.95)}
+.fico{width:32px;height:32px;border-radius:10px;background:#000;display:flex;align-items:center;justify-content:center}
+.fico svg{width:20px;height:20px;fill:#000;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.ftxt b{display:block;font-size:13px;font-weight:900}
+.ftxt small{display:block;font-size:10px;color:var(--muted);white-space:nowrap}
+.fbtn #fn{background:var(--accent);color:#fff;margin-left:0;font-size:11px}
+.bstrip{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px;border-radius:16px;background:#000;color:#fff}
+.coin{width:34px;height:34px;flex:none;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;text-decoration:underline}
+.bt{flex:1;min-width:0}
+.bt b{display:block;font-size:13px}
+.bt small{display:block;font-size:11px;color:#bdbdbd;margin-top:2px;line-height:1.35}
+.bstrip button{flex:none;border:0;border-radius:11px;background:#fff;color:#000;font:inherit;font-size:13px;font-weight:800;padding:9px 12px;cursor:pointer}
+.dots{left:50%;right:auto;transform:translateX(-50%)}
+.num{position:absolute;right:8px;bottom:6px;background:rgba(255,255,255,.92);color:#000;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;pointer-events:none}
+#nsheet{z-index:12}
+.gal .close{display:none}
+#panel .close{position:sticky;float:right;top:0;margin-bottom:-34px;margin-right:6px;background:rgba(255,255,255,.95);transform:translateY(6px)}
+.pbrand{font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.pname{margin:4px 0 8px;font-size:21px;font-weight:900;line-height:1.25}
+.panel h3.pname{margin:4px 0 8px}
+.ptags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ptags .badge{font-size:12px;padding:4px 10px}
+.badge.plain{background:var(--cream);border:1px solid var(--creamline)}
+.pprice{font-size:28px;font-weight:900}
+.pprice small{font-size:13px;font-weight:600;color:var(--muted)}
+.stitle{margin-top:16px;font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+#panel .sizes{display:grid;grid-template-columns:repeat(5,1fr)}
+#panel .size{padding:8px 2px;text-align:center;border-radius:12px}
+.size b{display:block;font-size:16px}
+.size small{display:block;font-size:10px;color:var(--muted);white-space:nowrap}
+.size.on small{color:#fff}
+.stable{border:1px solid var(--line);border-radius:14px;background:#f4f2f2}
+.stable summary{padding:12px 14px;font-weight:800;font-size:13px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+.stable summary::-webkit-details-marker{display:none}
+.stable summary::after{content:'+';color:var(--muted)}
+.stable[open] summary::after{content:'−'}
+.stable table{width:calc(100% - 28px);margin:0 14px 10px;border-collapse:collapse;font-size:13px}
+.stable td,.stable th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.stable th{color:var(--muted)}
+.code{margin:10px 0}
+.pbonus{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#000;color:#fff;border-radius:14px;padding:12px}
+.pbonus small{display:block;font-size:11px;color:#bdbdbd;margin-top:3px}
+.pbonus button{flex:none;border:0;border-radius:11px;background:#fff;color:#000;font:inherit;font-weight:800;font-size:13px;padding:10px 12px;cursor:pointer}
+.btn.big.bell{background:#fff3c4;border:1px solid #f1d465;color:#7a4b00}
+.btn.big.bell.solid{background:#f5a50f;border:0;color:#000}
+.bar{position:sticky;bottom:-16px;margin:8px -16px -16px;padding:2px 16px calc(14px + env(safe-area-inset-bottom,0px));background:#fff;box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.ntag{display:inline-block;background:#fdf0cd;color:#b4530a;border-radius:9px;padding:5px 10px;font-size:11px;font-weight:900}
+.nin{width:100%;margin-bottom:6px}
+.card .dots{gap:2px;padding:4px}
+.card .dots i{width:3px}
+.card .dots i.on{width:9px}
 </style>
 </head>
 <body>
@@ -176,9 +228,10 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
   <div class="top"><div class="logo">HIM OPT</div><div class="topr"><button class="terms" id="terms">Условия</button><span class="dot"></span><span class="count" id="count"></span></div></div>
   <div class="row">
     <input class="search" id="q" placeholder="Найти модель или артикул">
-    <button class="btn" id="fbtn">Фильтры <span id="fn"></span></button>
+    <button class="fbtn" id="fbtn"><span class="fico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.6"/><circle cx="15" cy="16" r="2.6"/></svg></span><span class="ftxt"><b>Фильтры <span id="fn"></span></b><small>размеры и бренды</small></span></button>
   </div>
   <div class="wrap" id="quick"></div>
+  <div id="bstrip"></div>
   <div id="brands"></div>
 </header>
 <main id="main"><div class="empty">Загружаем каталог…</div></main>
@@ -189,6 +242,7 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
   <button data-tab="profile"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="b" cx="12" cy="8" r="4.3"/><path class="b" d="M4 20.500c0-4.200 3.600-6.500 8-6.500s8 2.300 8 6.500z"/></svg></span>Профиль</button>
 </nav>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+<div class="sheet" id="nsheet"><div class="panel" id="npanel"></div></div>
 <div class="sheet" id="tsheet"><div class="panel">
   <div class="grip"></div>
   <span class="tag">📦 HIM OPT</span>
@@ -202,7 +256,7 @@ const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSpBQDub3VR0Bhy
 const MANAGER = 'bihanyoung7';
 const BOT_LINK = 'https://t.me/han_in_move_opt_bot';
 const API = 'https://throbbing-poetry-f490him-opt-bot.bihanyoung7.workers.dev';
-const SIZES = [['33','21,5'],['34','22'],['35','22,5'],['36','23'],['37','23,5'],['38','24'],['39','24,5'],['40','25,5'],['41','26'],['42','26,5'],['43','27,5'],['44','28']];
+const SIZES = [['33','21,5'],['34','22'],['35','22,5'],['36','23'],['37','23,5'],['38','24'],['39','24,5'],['40','25,5'],['41','26'],['42','26,5'],['43','27,5'],['44','28'],['45','29']];
 const SHOWN = 7;
 const CATS = ['Мужские','Женские','Унисекс'];
 const ICON = {'Мужские':'👟','Женские':'👠','Унисекс':'✨','туфли':'👠','кожа':'🥾','замша':'✨','зима':'❄️','хит':'🔥','классика':'💼','новинка':'⚡'};
@@ -246,7 +300,7 @@ async function loadBonus() {
     const res = await fetch(API + '/me', {method:'POST', body:tg.initData});
     if (!res.ok) return;
     bonus = await res.json();
-    if (state.tab === 'profile') render();
+    if (state.tab === 'profile') render(); else drawStrip();
   } catch (e) {}
 }
 async function load() {
@@ -301,7 +355,16 @@ function chip(wrap, html, on, cls, click) {
 const label = (t, text) => (ICON[t] ? ICON[t] + ' ' : '') + esc(text);
 const num = fn => '<small>' + items.filter(fn).length + '</small>';
 
+function drawStrip() {
+  const has = bonus && bonus.bonus > 0;
+  $('bstrip').innerHTML = '<div class="bstrip"><span class="coin">с</span><div class="bt">' +
+    (has ? '<b>' + bonus.bonus + ' бонусов на вашем счёте</b><small>Оплатите ими до 20% заказа · 1 бонус = 1 сом</small>'
+         : '<b>Получите бонусы</b><small>Пригласите друга: +30 за вход и +200 с его заказа</small>') +
+    '</div><button id="bgo">' + (has ? 'Списать' : 'Получить') + '</button></div>';
+  $('bgo').onclick = () => has ? write('Здравствуйте! Хочу списать бонусы. Мой код: ' + bonus.id) : goTab('profile');
+}
 function drawHeader() {
+  drawStrip();
   const q = $('quick'), br = $('brands'), left = br.scrollLeft;
   q.innerHTML = ''; br.innerHTML = '';
   chip(q, 'Все', state.cat === 'Все' && !state.tags.length, '', () => { state.cat = 'Все'; state.tags = []; render(); });
@@ -313,7 +376,7 @@ function drawHeader() {
 function strip(i) {
   const many = i.photos.length > 1;
   return '<div class="strip">' + i.photos.map(p => '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(p) + '" alt="">').join('') + '</div>' +
-    (many ? '<button class="arr l">‹</button><button class="arr r">›</button><div class="dots">' + i.photos.map((p, n) => '<i' + (n ? '' : ' class="on"') + '></i>').join('') + '</div>' : '');
+    (many ? '<button class="arr l">‹</button><button class="arr r">›</button><div class="dots">' + i.photos.map((p, n) => '<i' + (n ? '' : ' class="on"') + '></i>').join('') + '</div><span class="num">1 / ' + i.photos.length + '</span>' : '');
 }
 function wire(box) {
   const s = box.querySelector('.strip'), dots = box.querySelectorAll('.dots i');
@@ -324,7 +387,7 @@ function wire(box) {
   };
   box.querySelector('.arr.l').onclick = e => { e.stopPropagation(); go(-1); };
   box.querySelector('.arr.r').onclick = e => { e.stopPropagation(); go(1); };
-  s.onscroll = () => { const n = Math.round(s.scrollLeft / s.clientWidth); dots.forEach((d, k) => d.classList.toggle('on', k === n)); };
+  s.onscroll = () => { const n = Math.round(s.scrollLeft / s.clientWidth); dots.forEach((d, k) => d.classList.toggle('on', k === n)); box.querySelector('.num').textContent = (n + 1) + ' / ' + dots.length; };
 }
 function badges(i) {
   const has = t => i.tags.includes(t);
@@ -366,7 +429,7 @@ function render() {
   const main = $('main');
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
   const own = state.tab === 'orders' || state.tab === 'profile';
-  ['quick','brands'].forEach(id => $(id).style.display = state.tab === 'catalog' ? '' : 'none');
+  ['quick','bstrip','brands'].forEach(id => $(id).style.display = state.tab === 'catalog' ? '' : 'none');
   document.querySelector('.row').style.display = state.tab === 'catalog' ? '' : 'none';
   if (own) $('count').textContent = models(items.length);
   favCount();
@@ -468,23 +531,75 @@ function goTab(t) {
   if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
 }
 
+const cm = v => { const r = SIZES.find(x => x[0] === v); return r ? r[1].replace(',', '.') + ' см' : ''; };
 function openItem(i) {
   let chosen = null;
-  $('panel').innerHTML = '<button class="close">×</button><h3>' + esc(i.name) + '</h3><div class="gal">' + strip(i) + '</div>' +
-    '<div class="muted">Арт: ' + esc(i.art) + ' · ' + esc(i.brand) + '</div>' +
-    '<p><b>' + money(i.price) + '</b> за пару' + (money(i.rowPrice) ? '<br><b>' + money(i.rowPrice) + '</b> за ряд' + (i.rowQty ? ' (' + esc(i.rowQty) + ' пар)' : '') : '') + '</p>' +
-    '<div class="muted">Размеры</div><div class="sizes">' + i.sizes.map(s => '<div class="size">' + esc(s) + '</div>').join('') + '</div>' +
-    '<button class="btn big" id="ask">Написать</button>';
+  const has = t => i.tags.includes(t);
+  const tags = i.tags.filter(t => !HIDE.includes(t)).map(t =>
+    t === 'новинка' || t === 'new' ? '<span class="badge new">✨ НОВИНКА</span>' :
+    t === 'хит' ? '<span class="badge hit">🔥 ХИТ ПРОДАЖ</span>' :
+    '<span class="badge plain">' + label(t, cap(t)) + '</span>').join('');
+  const price = Number(String(i.price).replace(/\D/g, ''));
+  const off = Math.min(bonus ? bonus.bonus : 0, Math.floor(price * 0.2));
+  $('panel').innerHTML = '<button class="close">×</button><div class="gal">' + strip(i) + '</div>' +
+    '<div class="pbrand">' + esc(i.brand) + '</div><h3 class="pname">' + esc(i.name) + '</h3>' +
+    (tags ? '<div class="ptags">' + tags + '</div>' : '') +
+    '<div class="pprice">' + money(i.price) + ' <small>за пару</small></div>' +
+    (money(i.rowPrice) ? '<div class="muted"><b>' + money(i.rowPrice) + '</b> за ряд' + (i.rowQty ? ' (' + esc(i.rowQty) + ' пар)' : '') + '</div>' : '') +
+    (i.sizes.length ? '<div class="stitle">Выберите размер (EUR):</div><div class="sizes">' +
+      i.sizes.map(v => '<div class="size" data-s="' + esc(v) + '"><b>' + esc(v) + '</b><small>' + cm(v) + '</small></div>').join('') + '</div>' +
+      '<details class="stable"><summary>📏 Таблица размеров этой модели</summary><table><tr><th>Размер EU</th><th>Длина стельки</th></tr>' +
+      i.sizes.map(v => '<tr><td>' + esc(v) + '</td><td>' + (cm(v) || 'уточняйте') + '</td></tr>').join('') + '</table></details>' : '') +
+    '<div class="muted code">Код модели: ' + esc(i.art) + '</div>' +
+    '<div class="pbonus"><div><b>🟡 ' + (off > 0 ? bonus.bonus + ' бонусов' : 'Бонусы') + '</b><small>' +
+      (off > 0 ? 'Можно списать до ' + money(off) + ' за эту пару' : 'Приглашайте друзей и платите бонусами до 20%') + '</small></div>' +
+      '<button id="pb">' + (off > 0 ? 'Списать ' + off : 'Получить') + '</button></div>' +
+    '<button class="btn big out" id="nosize">Нет нужного размера — спросить</button>' +
+    '<button class="btn big bell" id="notify">🔔 Уведомить о поступлении размера</button>' +
+    '<div class="bar"><button class="btn big dark" id="ask">Написать</button></div>';
   $('sheet').classList.add('open');
   $('panel').scrollTop = 0;
   wire($('panel').querySelector('.gal'));
   $('panel').querySelector('.close').onclick = () => $('sheet').classList.remove('open');
   const els = [...$('panel').querySelectorAll('.size')];
   els.forEach(el => el.onclick = () => {
-    chosen = chosen === el.textContent ? null : el.textContent;
-    els.forEach(x => x.classList.toggle('on', x.textContent === chosen));
+    chosen = chosen === el.dataset.s ? null : el.dataset.s;
+    els.forEach(x => x.classList.toggle('on', x.dataset.s === chosen));
   });
+  const about = () => i.name + ', арт. ' + i.art;
+  $('pb').onclick = () => {
+    if (off > 0) write('Здравствуйте! Хочу списать ' + off + ' бонусов на ' + about() + (chosen ? ', размер ' + chosen : '') + '. Мой код: ' + bonus.id);
+    else { $('sheet').classList.remove('open'); goTab('profile'); }
+  };
+  $('nosize').onclick = () => write('Здравствуйте! Нет нужного размера: ' + about() + '. Есть ли другие размеры?' + (bonus ? ' Мой код: ' + bonus.id : ''));
+  $('notify').onclick = () => openNotify(i);
   $('ask').onclick = () => { addOrder(i, chosen); write(askText({name:i.name, art:i.art, size:chosen})); };
+}
+
+function openNotify(i) {
+  let size = '';
+  $('npanel').innerHTML = '<div class="grip"></div><span class="ntag">🔔 УВЕДОМЛЕНИЕ О РАЗМЕРЕ</span><h3 class="ttl">' + esc(i.name) + '</h3>' +
+    '<p class="muted">Когда нужный размер появится в наличии, бот пришлёт сообщение в Telegram.</p><b>Какой размер вам нужен?</b>' +
+    '<div class="sizes">' + SIZES.filter(x => !i.sizes.includes(x[0])).map(x => '<div class="size" data-s="' + x[0] + '"><b>' + x[0] + '</b></div>').join('') + '</div>' +
+    '<input class="search nin" id="nsize" inputmode="numeric" maxlength="2" placeholder="или укажите размер (EUR), например 42">' +
+    '<div class="muted" id="nmsg"></div><button class="btn big bell solid" id="ngo">🔔 Уведомить о поступлении</button>';
+  $('nsheet').classList.add('open');
+  const els = [...$('npanel').querySelectorAll('.size')];
+  const mark = () => els.forEach(x => x.classList.toggle('on', x.dataset.s === size));
+  els.forEach(el => el.onclick = () => { size = el.dataset.s; $('nsize').value = ''; mark(); });
+  $('nsize').oninput = e => { size = e.target.value.trim(); mark(); };
+  $('ngo').onclick = async () => {
+    if (!/^\d\d$/.test(size)) { $('nmsg').textContent = 'Выберите или напишите размер'; return; }
+    const fallback = () => write('Здравствуйте! Сообщите, когда появится ' + i.name + ', арт. ' + i.art + ', размер ' + size);
+    if (!tg || !tg.initData) { fallback(); return; }
+    $('ngo').disabled = true; $('nmsg').textContent = 'Отправляем…';
+    if (tg.isVersionAtLeast && tg.isVersionAtLeast('6.9')) await new Promise(done => tg.requestWriteAccess(done));
+    try {
+      const res = await fetch(API + '/notify', {method:'POST', body:JSON.stringify({initData:tg.initData, art:i.art, size:size, name:i.name})});
+      if (!res.ok || (await res.text()) !== 'saved') throw new Error(res.status);
+      $('nmsg').textContent = 'Готово ✓ Сообщим, когда размер ' + size + ' появится.';
+    } catch (e) { $('nmsg').textContent = 'Не получилось записать, напишите нам в чат.'; fallback(); $('ngo').disabled = false; }
+  };
 }
 
 function openFilters() {
@@ -511,6 +626,7 @@ function openFilters() {
   $('fsheet').classList.add('open');
 }
 $('fbtn').onclick = openFilters;
+$('nsheet').onclick = e => { if (e.target.id === 'nsheet') $('nsheet').classList.remove('open'); };
 $('terms').onclick = () => $('tsheet').classList.add('open');
 $('tok').onclick = () => $('tsheet').classList.remove('open');
 $('tsheet').onclick = e => { if (e.target.id === 'tsheet') $('tsheet').classList.remove('open'); };
