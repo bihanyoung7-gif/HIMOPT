@@ -723,7 +723,7 @@ function bonusBox(total, off) {
     (useBonus ? 'К оплате около ' + som(total - off) + ' · точную сумму подтвердим' : 'Можно списать до ' + som(off) + ' (до 20% заказа)') +
     '</small></div><button id="cuse" class="' + (useBonus ? 'used' : '') + '">' + (useBonus ? '✓ Списываю' : 'Списать') + '</button></div>';
 }
-const DELIVERY = ['СДЭК','Яндекс Доставка','Карго','Самовывоз','Другой способ'];
+const DELIVERY = ['Яндекс Доставка','Карго','Самовывоз','Другой способ'];
 const PAYMENT = ['Предоплата переводом','Предоплата картой'];
 function openCheckout(list, fromCart) {
   let saved = {};
