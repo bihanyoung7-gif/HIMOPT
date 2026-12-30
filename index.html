@@ -642,14 +642,15 @@ function drawProfile() {
   $('main').innerHTML = '<div class="page">' +
     bonusBlock() +
     '<details class="fbox promo" open><summary>🎟️ Промокод</summary><div><div class="row"><input class="search" id="promo" placeholder="например, HIM250" autocomplete="off"><button class="btn" id="apply">Применить</button></div><div class="muted" id="pmsg"></div></div></details>' +
-    '<div class="nopromo">Нет активных промокодов. Следите за акциями в канале!</div>' +
+    (myPromos().length ? myPromos().map(p => '<div class="nopromo">🎟️ <b>' + esc(p.code) + '</b><br>Скидка ' + som(p.amount) + ' · одноразовый, без срока. Введите его при оформлении заказа.</div>').join('') :
+      '<div class="nopromo">Нет активных промокодов. За покупку от 4 000 сом дарим промокод на 250 сом.</div>') +
     '<div class="user"><div class="ava">' + (u.photo_url ? '<img src="' + esc(u.photo_url) + '" alt="">' : esc([...name][0])) + '</div>' +
     '<div><h2>' + esc(name) + '</h2>' + (u.username ? '<div class="muted">@' + esc(u.username) + '</div>' : '') + '</div></div>' +
     '<div class="stats"><button class="stat" id="sfav"><b>' + items.filter(i => fav.includes(i.art)).length + '</b>в избранном</button>' +
     '<button class="stat" id="sord"><b>' + orders.length + '</b>в заказах</button></div>' +
     '<button class="btn big" id="write">Написать в Телеграм</button>' +
     '<p class="muted">Цены и наличие уточняйте в чате.</p></div>';
-  $('apply').onclick = () => { $('pmsg').textContent = $('promo').value.trim() ? 'Такого активного промокода нет' : 'Введите промокод'; };
+  $('apply').onclick = () => { const p = findPromo($('promo').value); $('pmsg').textContent = p ? 'Промокод действует: скидка ' + som(p.amount) + '. Введите его при оформлении заказа.' : $('promo').value.trim() ? 'Такого активного промокода нет' : 'Введите промокод'; };
   $('promo').onkeydown = e => { if (e.key === 'Enter') { $('apply').click(); e.target.blur(); } };
   $('sfav').onclick = () => goTab('fav');
   $('sord').onclick = () => goTab('orders');
@@ -743,6 +744,8 @@ function bonusBox(total, off) {
     (useBonus ? 'К оплате около ' + som(total - off) + ' · точную сумму подтвердим' : 'Можно списать до ' + som(off) + ' (до 20% заказа)') +
     '</small></div><button id="cuse" class="' + (useBonus ? 'used' : '') + '">' + (useBonus ? '✓ Списываю' : 'Списать') + '</button></div>';
 }
+const myPromos = () => (bonus && bonus.promos) || [];
+const findPromo = v => myPromos().find(p => p.code === String(v).trim().toUpperCase());
 const DELIVERY = ['Яндекс Доставка','Карго','Самовывоз','Другой способ'];
 const PAYMENT = ['Предоплата переводом','Предоплата картой'];
 function openCheckout(list, fromCart) {
@@ -769,9 +772,12 @@ function openCheckout(list, fromCart) {
   $('osheet').classList.add('open');
   $('opanel').scrollTop = 0;
   const drawBonus = () => {
-    $('obonus').innerHTML = off() > 0 ? bonusBox(total, off()) : '';
-    if (off() > 0) $('cuse').onclick = () => { useBonus = !useBonus; drawBonus(); };
-    $('ototal').textContent = som(total - (useBonus ? off() : 0));
+    const p = findPromo($('opromo').value);
+    $('obonus').innerHTML = off() > 0 && !p ? bonusBox(total, off()) : '';
+    if (off() > 0 && !p) $('cuse').onclick = () => { useBonus = !useBonus; drawBonus(); };
+    $('ototal').textContent = som(total - (p ? Math.min(p.amount, total) : useBonus ? off() : 0));
+    $('opmsg').textContent = p ? '✓ Скидка ' + som(p.amount) + ' применена. С бонусами не складывается.' :
+      $('opromo').value.trim() ? '' : myPromos().length ? 'Ваш промокод: ' + myPromos()[0].code : '';
   };
   $('cpanel').innerHTML = '';
   drawBonus();
@@ -780,7 +786,12 @@ function openCheckout(list, fromCart) {
     f[box.dataset.f] = b.textContent;
     box.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b));
   }));
-  $('oapply').onclick = () => { $('opmsg').textContent = $('opromo').value.trim() ? 'Такого активного промокода нет' : 'Введите промокод'; };
+  $('opromo').oninput = drawBonus;
+  $('oapply').onclick = () => {
+    if (!$('opromo').value.trim() && myPromos().length) $('opromo').value = myPromos()[0].code;
+    drawBonus();
+    if (!findPromo($('opromo').value)) $('opmsg').textContent = $('opromo').value.trim() ? 'Такого активного промокода нет' : 'Введите промокод';
+  };
   $('orules').onclick = () => $('tsheet').classList.add('open');
   $('osend').onclick = async () => {
     ['name','phone','address','promo','comment'].forEach(k => f[k] = $('o' + k).value.trim());
@@ -788,8 +799,9 @@ function openCheckout(list, fromCart) {
     if (f.delivery !== 'Самовывоз' && !f.address) { $('oerr').textContent = 'Напишите город и адрес доставки'; return; }
     $('oerr').textContent = '';
     try { localStorage.setItem('form', JSON.stringify(f)); } catch (e) {}
-    const used = useBonus ? off() : 0;
-    const order = {name:f.name, phone:f.phone, delivery:f.delivery, pay:f.pay, address:f.address, promo:f.promo, comment:f.comment, total:total - used, bonus:used,
+    const p = findPromo(f.promo);
+    const used = useBonus && !p ? off() : 0;
+    const order = {name:f.name, phone:f.phone, delivery:f.delivery, pay:f.pay, address:f.address, promo:f.promo, comment:f.comment, total:total - used - (p ? Math.min(p.amount, total) : 0), bonus:used,
       items:list.map(l => ({name:l.i.name, art:l.i.art, size:l.size || '', qty:l.qty, sum:priceOf(l.i) * l.qty}))};
     const done = () => {
       list.forEach(l => addOrder(l.i, l.size));
@@ -805,6 +817,7 @@ function openCheckout(list, fromCart) {
       } catch (e) {}
     }
     done();
+    if (sent && p) bonus.promos = myPromos().filter(x => x !== p);
     if (sent) {
       $('opanel').innerHTML = '<div class="grip"></div><div class="hero"><div class="big-ico">✅</div><h3>Заказ отправлен</h3><p>Мы напишем вам в Telegram, подтвердим наличие и подскажем, как оплатить.</p><button class="btn" id="ook">Понятно</button></div>';
       $('ook').onclick = () => $('osheet').classList.remove('open');
