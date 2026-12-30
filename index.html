@@ -318,6 +318,15 @@ textarea.inp{resize:vertical}
 .onote{text-align:center;font-size:12px}
 .onote a{text-decoration:underline;cursor:pointer}
 #opanel .phead .close{position:absolute;float:none;right:12px;top:7px;margin:0;width:32px;height:32px}
+.phead{border-radius:28px 28px 0 0}
+.size{transition:background .25s,color .25s,border-color .25s,box-shadow .25s}
+.size.press{animation:press .45s ease}
+@keyframes press{0%{transform:none}30%{transform:scale(.84);box-shadow:inset 0 4px 10px rgba(0,0,0,.35)}65%{transform:scale(1.08)}100%{transform:none}}
+.bar .btn.dark.glass{position:relative;overflow:hidden;background:linear-gradient(160deg,#b8415a 0%,#8a273b 45%,#4d0f1e 100%);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -8px 14px rgba(0,0,0,.25),0 6px 18px rgba(138,39,59,.55);animation:glow 1.8s ease-in-out infinite}
+.bar .btn.dark.glass::before{content:'';position:absolute;left:8px;right:8px;top:3px;height:42%;border-radius:12px;background:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.04));pointer-events:none}
+.bar .btn.dark.glass::after{content:'';position:absolute;top:-20%;bottom:-20%;width:34%;left:-50%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:shine 2.2s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%{left:-50%}55%,100%{left:130%}}
+@keyframes glow{50%{box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -8px 14px rgba(0,0,0,.25),0 6px 28px rgba(184,65,90,.9)}}
 </style>
 </head>
 <body>
@@ -714,13 +723,13 @@ function bonusBox(total, off) {
     (useBonus ? 'К оплате около ' + som(total - off) + ' · точную сумму подтвердим' : 'Можно списать до ' + som(off) + ' (до 20% заказа)') +
     '</small></div><button id="cuse" class="' + (useBonus ? 'used' : '') + '">' + (useBonus ? '✓ Списываю' : 'Списать') + '</button></div>';
 }
-const DELIVERY = ['Самовывоз','По Бишкеку','В регионы','Другой способ'];
-const PAYMENT = ['Перевод / карта','Наличными'];
+const DELIVERY = ['СДЭК','Яндекс Доставка','Карго','Самовывоз','Другой способ'];
+const PAYMENT = ['Предоплата переводом','Предоплата картой'];
 function openCheckout(list, fromCart) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('form') || '{}'); } catch (e) {}
   const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
-  const f = {name:saved.name || [u.first_name, u.last_name].filter(Boolean).join(' '), phone:saved.phone || '', delivery:saved.delivery || DELIVERY[0], pay:saved.pay || PAYMENT[0], address:saved.address || '', promo:'', comment:''};
+  const f = {name:saved.name || [u.first_name, u.last_name].filter(Boolean).join(' '), phone:saved.phone || '', delivery:DELIVERY.includes(saved.delivery) ? saved.delivery : DELIVERY[0], pay:PAYMENT.includes(saved.pay) ? saved.pay : PAYMENT[0], address:saved.address || '', promo:'', comment:''};
   const total = list.reduce((n, l) => n + priceOf(l.i) * l.qty, 0);
   const off = () => bonus ? Math.min(bonus.bonus, Math.floor(total * 0.2)) : 0;
   const field = (id, label, ph, extra) => '<label class="flab">' + label + '</label><input class="inp" id="o' + id + '" placeholder="' + ph + '" value="' + esc(f[id]) + '" ' + (extra || '') + '>';
@@ -831,6 +840,8 @@ function openItem(i) {
   els.forEach(el => el.onclick = () => {
     chosen = chosen === el.dataset.s ? null : el.dataset.s;
     els.forEach(x => x.classList.toggle('on', x.dataset.s === chosen));
+    el.classList.remove('press'); void el.offsetWidth; el.classList.add('press');
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
     $('hint').hidden = !chosen;
     if (chosen) $('hint').innerHTML = '<span>' + esc(chosen) + ' EUR</span> Длина стельки ' + (cm(chosen) ? '<b>~' + cm(chosen) + '</b>' : 'уточняйте');
     paintCart();
@@ -867,7 +878,7 @@ function openItem(i) {
     openCheckout([{i:i, size:chosen, qty:1}], false);
   };
   $('mgr').onclick = () => write('Здравствуйте! Вопрос по модели ' + about() + (bonus ? '. Мой код: ' + bonus.id : ''));
-  function paintCart() { $('cart').innerHTML = BAG + ' В корзину' + (chosen ? ' · ' + esc(chosen) : ''); }
+  function paintCart() { $('cart').innerHTML = BAG + ' В корзину' + (chosen ? ' · ' + esc(chosen) : ''); $('cart').classList.toggle('glass', !!chosen); }
   paintCart();
   $('cart').onclick = () => {
     if (i.sizes.length && !chosen) { toast('Сначала выберите размер'); const t = $('panel').querySelector('.stitle'); if (t) t.scrollIntoView({behavior:'smooth', block:'center'}); return; }
