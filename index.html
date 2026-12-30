@@ -123,6 +123,14 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
 .sizes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .size{padding:9px 14px;border-radius:10px;border:1px solid var(--line);cursor:pointer}
 .size.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.bonus,.promo,.stat{background:#000;border-color:#000;color:#fff}
+.bonus .cap,.bonus p{color:#bdbdbd}
+.bonus .title,.stat b{color:#fff}
+.bonus .fbox{color:#000}
+.invite{box-shadow:none}
+.promo summary{color:#fff}
+.promo .search{border-color:#fff;background:#fff;color:#000}
+.promo #pmsg{color:#bdbdbd}
 </style>
 </head>
 <body>
@@ -365,7 +373,7 @@ function drawProfile() {
   $('main').innerHTML = '<div class="page">' +
     '<div class="bonus"><div class="cap">Бонусы за друзей</div><div class="title">Скоро</div><p>Бонусная программа пока не запущена. А пригласить друга в магазин можно уже сейчас.</p>' +
     '<button class="invite" id="share">👥 Пригласить друга<small>Поделиться ссылкой на магазин</small></button>' +
-    '<details class="fbox"><summary>Как получить бонусы?</summary><div>1. Отправьте другу ссылку на магазин.<br>2. Друг сразу получает <b>100 бонусов</b> на первую покупку.<br>3. Вам <b>+50 бонусов</b>, как только друг зарегистрируется.<br>4. И ещё <b>+200 бонусов после его первого выполненного заказа</b>.<br>5. Бонусами можно оплатить до 20% стоимости покупки (1 бонус = 1 сом).</div></details></div>' +
+    '<details class="fbox"><summary>Как получить бонусы?</summary><div>1. Отправьте другу ссылку на магазин.<br>2. Друг сразу получает <b>100 бонусов</b> на первую покупку.<br>3. Вам <b>+30 бонусов</b>, как только друг зарегистрируется.<br>4. И ещё <b>+200 бонусов после его первого выполненного заказа</b>.<br>5. Бонусами можно оплатить до 20% стоимости покупки (1 бонус = 1 сом).</div></details></div>' +
     '<details class="fbox promo" open><summary>🎟️ Промокод</summary><div><div class="row"><input class="search" id="promo" placeholder="например, VESNA500" autocomplete="off"><button class="btn" id="apply">Применить</button></div><div class="muted" id="pmsg"></div></div></details>' +
     '<div class="nopromo">Нет активных промокодов. Следите за акциями в канале!</div>' +
     '<div class="user"><div class="ava">' + (u.photo_url ? '<img src="' + esc(u.photo_url) + '" alt="">' : esc([...name][0])) + '</div>' +
