@@ -131,6 +131,27 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
 .promo summary{color:#fff}
 .promo .search{border-color:#fff;background:#fff;color:#000}
 .promo #pmsg{color:#bdbdbd}
+.btop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.mini{border:0;border-radius:12px;background:#fff;color:#000;font:inherit;font-size:12px;font-weight:800;padding:10px;cursor:pointer}
+.friends{background:#fff;color:#000;border-radius:16px;padding:12px;margin-top:12px}
+.fhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tile{min-width:0;border:1px solid var(--line);border-radius:12px;background:#f6f6f6;padding:10px;font-size:12px}
+.tile.gold{background:#fff8ea;border-color:#f3dfae}
+.th{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
+.tile .th b{font-size:18px}
+.tile .th span{font-size:10px;font-weight:800;color:var(--muted)}
+.tile.gold .th span,.tile.gold small,.o{color:#e8920c}
+.g{color:#0faa6c}
+.bonus .tile p{color:#555;margin:6px 0;font-size:12px}
+.tile small{display:block;font-weight:700;font-size:11px;color:var(--muted)}
+.today{border:1px solid var(--line);border-radius:12px;background:#f6f6f6;padding:10px;margin-top:8px;font-size:13px}
+.today .muted{margin-top:6px}
+.avail{font-size:11px;font-weight:800;color:#0a7f52;background:#d9f5e8;border-radius:999px;padding:3px 8px}
+.friends .invite{box-shadow:0 3px 14px rgba(0,0,0,.18)}
+.bonus .code{margin-top:10px;text-align:center}
+.bonus .code b{color:#fff}
 </style>
 </head>
 <body>
@@ -377,16 +398,30 @@ function drawOrders() {
     el.querySelector('.del').onclick = () => { orders.splice(k, 1); saveOrders(); render(); };
   });
 }
+function bonusBlock() {
+  const b = bonus, today = b && b.today !== undefined ? b.today : null;
+  return '<div class="bonus">' +
+    '<div class="btop"><div><div class="cap">Бонусный баланс</div><div class="title">' + (b ? b.bonus : '…') + ' бонусов</div></div><button class="mini inv">👥 Пригласить друга · +200</button></div>' +
+    '<p>1 бонус = 1 сом. Бонусами можно оплатить до 20% стоимости покупки.</p>' +
+    (b ? '' : '<p>Баланс виден, когда приложение открыто из бота.</p>') +
+    '<div class="friends"><div class="fhead"><b>👥 Бонусы за друзей</b><span class="pill">максимум 1 приглашённый за сутки</span></div>' +
+    '<div class="tiles"><div class="tile"><div class="th"><b class="g">+30 сом</b><span>ЗА ВХОД</span></div><p>Сразу, как друг перейдёт по вашей ссылке</p><small>Лимит: максимум 1 приглашённый за сутки</small></div>' +
+    '<div class="tile gold"><div class="th"><b class="o">+200 сом</b><span>С 1-ГО ЗАКАЗА</span></div><p>Когда друг сделает свой первый заказ</p><small>✨ Всегда без лимита на заказы!</small></div></div>' +
+    (b ? '<div class="today">' + (today === null ? '' : '<div class="th"><span>За вход друзей сегодня: <b>' + today + ' из 1</b></span><span class="avail">Доступно сегодня: ' + (1 - today) + '</span></div>') +
+      '<div class="muted">Приглашено друзей: <b>' + b.invited + '</b> · Заказали: <b>' + b.bought + '</b></div></div>' : '') +
+    '<button class="invite inv">👥 Пригласить друга<small>Поделиться ссылкой (+100 сом другу в подарок)</small></button></div>' +
+    '<details class="fbox"><summary>Как получить бонусы?</summary><div>1. Отправьте другу персональную ссылку.<br>2. Друг сразу получает <b>100 бонусов</b> на первую покупку.<br>3. Вам <b>+30 бонусов</b>, как только друг запустит бота.<br>4. И ещё <b>+200 бонусов после его первого выполненного заказа</b>.<br>5. Бонусами можно оплатить до 20% стоимости покупки (1 бонус = 1 сом).</div></details>' +
+    (b ? '<p class="code">Ваш код: <b>' + b.id + '</b></p>' : '') + '</div>';
+}
+function invite() {
+  openLink('https://t.me/share/url?url=' + encodeURIComponent(bonus ? bonus.link : BOT_LINK) + '&text=' + encodeURIComponent('HIM OPT: обувь с Дордоя' + (bonus ? '. Вам 100 бонусов на первую покупку' : '')));
+}
 function drawProfile() {
   const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
   const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || 'Гость';
   $('main').innerHTML = '<div class="page">' +
-    '<div class="bonus">' + (bonus
-      ? '<div class="cap">Бонусный баланс</div><div class="title">' + bonus.bonus + ' бонусов</div><p>1 бонус = 1 сом. Приглашено друзей: ' + bonus.invited + ', из них купили: ' + bonus.bought + '.<br>Ваш код: <b>' + bonus.id + '</b></p>'
-      : '<div class="cap">Бонусы за друзей</div><div class="title">Скоро</div><p>Бонусная программа пока не запущена. А пригласить друга в магазин можно уже сейчас.</p>') +
-    '<button class="invite" id="share">👥 Пригласить друга<small>' + (bonus ? 'Поделиться своей ссылкой' : 'Поделиться ссылкой на магазин') + '</small></button>' +
-    '<details class="fbox"><summary>Как получить бонусы?</summary><div>1. Отправьте другу свою ссылку.<br>2. Друг сразу получает <b>100 бонусов</b> на первую покупку.<br>3. Вам <b>+30 бонусов</b>, как только друг запустит бота (не больше одного друга в сутки).<br>4. И ещё <b>+200 бонусов после его первого выполненного заказа</b>.<br>5. Бонусами можно оплатить до 20% стоимости покупки (1 бонус = 1 сом).</div></details></div>' +
-    '<details class="fbox promo" open><summary>🎟️ Промокод</summary><div><div class="row"><input class="search" id="promo" placeholder="например, VESNA500" autocomplete="off"><button class="btn" id="apply">Применить</button></div><div class="muted" id="pmsg"></div></div></details>' +
+    bonusBlock() +
+    '<details class="fbox promo" open><summary>🎟️ Промокод</summary><div><div class="row"><input class="search" id="promo" placeholder="например, HIM250" autocomplete="off"><button class="btn" id="apply">Применить</button></div><div class="muted" id="pmsg"></div></div></details>' +
     '<div class="nopromo">Нет активных промокодов. Следите за акциями в канале!</div>' +
     '<div class="user"><div class="ava">' + (u.photo_url ? '<img src="' + esc(u.photo_url) + '" alt="">' : esc([...name][0])) + '</div>' +
     '<div><h2>' + esc(name) + '</h2>' + (u.username ? '<div class="muted">@' + esc(u.username) + '</div>' : '') + '</div></div>' +
@@ -399,7 +434,7 @@ function drawProfile() {
   $('sfav').onclick = () => goTab('fav');
   $('sord').onclick = () => goTab('orders');
   $('write').onclick = () => write('');
-  $('share').onclick = () => openLink('https://t.me/share/url?url=' + encodeURIComponent(bonus ? bonus.link : BOT_LINK) + '&text=' + encodeURIComponent('HIM OPT: обувь с Дордоя'));
+  document.querySelectorAll('.inv').forEach(x => x.onclick = invite);
 }
 function goTab(t) {
   state.tab = t; render(); window.scrollTo(0, 0);
