@@ -360,6 +360,25 @@ body{background:#fff}
 .chip.more{border:1.5px dashed #777}
 .panel .size.on{border-color:var(--accent)}
 .card,.order,.nopromo{border-color:#c4c7cd}
+.pprice s{font-size:16px;font-weight:600;color:var(--muted);margin-left:4px}
+.using{font-size:13px;font-weight:700;color:#c46a06;margin:2px 0 4px}
+:root{--line:#eceef1;--creamline:transparent}
+.chip,.sort,.terms,.bag,.fbtn,#q,.round{border:1.5px solid transparent;background-color:#f2f3f5}
+#q{border-color:transparent}
+.chip{font-weight:600}
+.chip.brand{font-weight:800}
+.chip.on{background:var(--accent);border-color:var(--accent);box-shadow:0 4px 12px rgba(138,39,59,.28)}
+.chip.more{border:1.5px solid transparent;background:#f2f3f5}
+.sort{font-weight:700}
+.sort.on{background-color:#e6e7ea}
+.size{border:1.5px solid transparent;background:#f2f3f5}
+.panel .size.on{background:var(--accent);border-color:var(--accent);box-shadow:0 4px 12px rgba(138,39,59,.28)}
+.bag.full{border-color:transparent;background:#f2f3f5}
+.panel .chip,.badge.plain{background:#f2f3f5;border-color:transparent}
+.panel .chip.on{background:var(--accent);border-color:var(--accent)}
+.card{border:0;box-shadow:0 2px 14px rgba(0,0,0,.09)}
+.order,.nopromo{border-color:#e3e5e9}
+#panel .phead{cursor:pointer;touch-action:none}
 </style>
 </head>
 <body>
@@ -518,8 +537,12 @@ function drawStrip() {
   $('bstrip').innerHTML = '<div class="bstrip"><span class="coin">🎁</span><div class="bt">' +
     (has ? '<b>' + bonus.bonus + ' бонусов на вашем счёте</b><small>Оплатите ими до 20% заказа · 1 бонус = 1 сом</small>'
          : '<b>Получите бонусы</b><small>Пригласите друга: +30 за вход и +200 с его заказа</small>') +
-    '</div><button id="bgo">' + (has ? 'Списать' : 'Получить') + '</button></div>';
-  $('bgo').onclick = () => has ? write('Здравствуйте! Хочу списать бонусы. Мой код: ' + bonus.id) : goTab('profile');
+    '</div><button id="bgo">' + (has ? (useBonus ? '✓ Списываю' : 'Списать') : 'Получить') + '</button></div>';
+  $('bgo').onclick = () => {
+    if (!has) { goTab('profile'); return; }
+    useBonus = !useBonus; drawStrip();
+    toast(useBonus ? 'Бонусы спишутся в заказе: до 20% суммы' : 'Бонусы не списываем');
+  };
 }
 function drawHeader() {
   drawStrip();
@@ -876,20 +899,18 @@ function openItem(i) {
     '<span class="badge plain">' + label(t, cap(t)) + '</span>').join('');
   const price = Number(String(i.price).replace(/\D/g, ''));
   const off = Math.min(bonus ? bonus.bonus : 0, Math.floor(price * 0.2));
-  $('panel').innerHTML = '<div class="phead"><div class="grip"></div><button class="close">×</button></div><div class="gal">' + strip(i) +
+  $('panel').innerHTML = '<div class="phead"><div class="grip"></div></div><div class="gal">' + strip(i) +
       '<div class="gtools"><button class="gbtn sh" aria-label="Поделиться">' + SHARE_ICON + '</button><button class="gbtn fv" aria-label="В избранное"></button></div></div>' +
     '<div class="pbrand">' + esc(i.brand) + '</div><h3 class="pname">' + esc(i.name) + '</h3>' +
     (tags ? '<div class="ptags">' + tags + '</div>' : '') +
-    '<div class="pprice">' + money(i.price) + ' <small>за пару</small></div>' +
+    '<div class="pprice" id="pp"></div><div class="using" id="using" hidden></div>' +
     (money(i.rowPrice) ? '<div class="muted"><b>' + money(i.rowPrice) + '</b> за ряд' + (i.rowQty ? ' (' + esc(i.rowQty) + ' пар)' : '') + '</div>' : '') +
     (i.sizes.length ? '<div class="stitle">Выберите размер (EUR):</div><div class="sizes">' +
       i.sizes.map(v => '<div class="size" data-s="' + esc(v) + '"><b>' + esc(v) + '</b><small>' + cm(v) + '</small></div>').join('') + '</div><div class="hint" id="hint" hidden></div>' +
       '<details class="stable"><summary>📏 Таблица размеров этой модели</summary><table><tr><th>Размер EU</th><th>Длина стельки</th></tr>' +
       i.sizes.map(v => '<tr><td>' + esc(v) + '</td><td>' + (cm(v) || 'уточняйте') + '</td></tr>').join('') + '</table></details>' : '') +
     '<div class="muted code">Код модели: ' + esc(i.art) + '</div>' +
-    '<div class="pbonus"><div><b>🟡 ' + (off > 0 ? bonus.bonus + ' бонусов' : 'Бонусы') + '</b><small>' +
-      (off > 0 ? 'Можно списать до ' + money(off) + ' за эту пару' : 'Приглашайте друзей и платите бонусами до 20%') + '</small></div>' +
-      '<button id="pb">' + (off > 0 ? 'Списать ' + off : 'Получить') + '</button></div>' +
+    '<div class="pbonus" id="pbox"></div>' +
     '<button class="btn big out" id="nosize">Нет нужного размера — спросить</button>' +
     '<button class="btn big bell" id="notify">🔔 Уведомить о поступлении размера</button>' +
     row('Другие расцветки и похожие', similar(i)) + row('Вы недавно смотрели', seen) +
@@ -901,7 +922,12 @@ function openItem(i) {
   $('sheet').classList.add('open');
   $('panel').scrollTop = 0;
   wire($('panel').querySelector('.gal'));
-  $('panel').querySelector('.close').onclick = () => $('sheet').classList.remove('open');
+  // крестика нет: карточка закрывается нажатием мимо неё, по чёрточке сверху или свайпом вниз по ней
+  const head = $('panel').querySelector('.phead'), shut = () => $('sheet').classList.remove('open');
+  let y0 = null;
+  head.onclick = shut;
+  head.ontouchstart = e => { y0 = e.touches[0].clientY; };
+  head.ontouchmove = e => { if (y0 !== null && e.touches[0].clientY - y0 > 40) { y0 = null; shut(); } };
   const els = [...$('panel').querySelectorAll('.size')];
   els.forEach(el => el.onclick = () => {
     chosen = chosen === el.dataset.s ? null : el.dataset.s;
@@ -933,10 +959,21 @@ function openItem(i) {
   $('panel').querySelector('.fv').onclick = like;
   $('panel').querySelector('.favb').onclick = like;
   $('panel').querySelectorAll('.sh').forEach(b => b.onclick = () => shareItem(i));
-  $('pb').onclick = () => {
-    if (off > 0) write('Здравствуйте! Хочу списать ' + off + ' бонусов на ' + about() + (chosen ? ', размер ' + chosen : '') + '. Мой код: ' + bonus.id);
-    else { $('sheet').classList.remove('open'); goTab('profile'); }
+  // списание прямо в карточке: цена пересчитывается, в заказ бонусы переходят сами
+  const paintBonus = () => {
+    const use = useBonus && off > 0;
+    $('pp').innerHTML = (use ? som(price - off) + ' <s>' + money(i.price) + '</s>' : money(i.price)) + ' <small>за пару</small>';
+    $('using').hidden = !use;
+    $('using').textContent = use ? '🟡 Списываем ' + off + ' бонусов' : '';
+    $('pbox').innerHTML = '<div><b>🟡 ' + (use ? 'Списано ' + off + ' бонусов' : off > 0 ? bonus.bonus + ' бонусов' : 'Бонусы') + '</b><small>' +
+      (use ? 'К оплате ' + som(price - off) + ' вместо ' + money(i.price) : off > 0 ? 'Можно списать до ' + som(off) + ' за эту пару' : 'Приглашайте друзей и платите бонусами до 20%') + '</small></div>' +
+      '<button id="pb">' + (use ? '✕ Отменить' : off > 0 ? 'Списать ' + off : 'Получить') + '</button>';
+    $('pb').onclick = () => {
+      if (off > 0) { useBonus = !useBonus; paintBonus(); if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); }
+      else { $('sheet').classList.remove('open'); goTab('profile'); }
+    };
   };
+  paintBonus();
   $('nosize').onclick = () => write('Здравствуйте! Нет нужного размера: ' + about() + '. Есть ли другие размеры?' + (bonus ? ' Мой код: ' + bonus.id : ''));
   $('notify').onclick = () => openNotify(i);
   $('ask').onclick = () => {
