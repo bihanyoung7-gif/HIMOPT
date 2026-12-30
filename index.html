@@ -23,7 +23,7 @@ input.search{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius
 .chip.pop{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{0%{transform:scale(.88)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.chip.tag{background:#fff;border-color:var(--line);color:var(--ink)}
+.chip.tag{background:#fbf3df;border-color:#ecdcb4;color:var(--ink)}
 .chip.tag.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;cursor:pointer}
@@ -54,6 +54,9 @@ nav button.on{color:var(--accent);font-weight:800}
 .arr.r{right:8px}
 .cnt{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:10px}
 .muted{color:var(--muted);font-size:13px}
+.fbox{margin:12px 0;border:1px solid var(--line);border-radius:14px;background:#faf6ec;overflow:hidden}
+.fbox summary{padding:12px 14px;font-weight:800;font-size:14px;cursor:pointer}
+.fbox .tbl{padding:0 14px 14px;font-size:13px;color:var(--muted);line-height:1.7}
 .fsec{margin:14px 0 6px;font-weight:800;font-size:13px;color:var(--muted);text-transform:uppercase}
 .fwrap{display:flex;flex-wrap:wrap;gap:8px}
 #fn{display:inline-block;min-width:18px;margin-left:4px;padding:1px 6px;border-radius:9px;background:#fff;color:var(--accent);font-size:12px;font-weight:800}
@@ -92,8 +95,9 @@ if (tg) { tg.ready(); tg.expand(); }
 
 let items = [];
 let fav = JSON.parse(localStorage.getItem('fav') || '[]');
-const state = { tab: 'catalog', cat: 'Все', brands: [], tags: [], q: '' };
-const ICON = { 'Мужские': '👟', 'Женские': '👠', 'Унисекс': '✨', 'туфли': '👠', 'кожа': '🟤', 'замша': '✨', 'зима': '❄️', 'хит': '🔥', 'классика': '💼', 'новинка': '⚡' };
+const state = { tab: 'catalog', cat: 'Все', brands: [], tags: [], sizes: [], q: '' };
+const SIZES = [['36','23'],['37','23,5'],['38','24'],['39','24,5'],['40','25,5'],['41','26'],['42','26,5'],['43','27,5'],['44','28'],['45','29'],['46','29,5'],['47','30'],['48','30,5'],['49','31']];
+const ICON = { 'Мужские': '👟', 'Женские': '👠', 'Унисекс': '✨', 'туфли': '👠', 'кожа': '🥾', 'замша': '✨', 'зима': '❄️', 'хит': '🔥', 'классика': '💼', 'новинка': '⚡' };
 const HIDE = ['новый год'];
 
 function parseCSV(text) {
@@ -154,6 +158,7 @@ function filtered() {
     }
     if (state.tags.length && !state.tags.every(t => i.tags.includes(t))) return false;
     if (state.brands.length && !state.brands.includes(i.brand)) return false;
+    if (state.sizes.length && !state.sizes.some(s => i.sizes.includes(s))) return false;
     const q = state.q.toLowerCase();
     if (q && !(i.name + ' ' + i.art + ' ' + i.brand).toLowerCase().includes(q)) return false;
     return true;
@@ -174,7 +179,7 @@ function render() {
     return;
   }
 
-  const nf = (state.cat !== 'Все' ? 1 : 0) + state.tags.length + state.brands.length;
+  const nf = (state.cat !== 'Все' ? 1 : 0) + state.tags.length + state.brands.length + state.sizes.length;
   document.getElementById('fn').textContent = nf ? nf : '';
 
   const list = filtered();
@@ -240,6 +245,8 @@ function openFilters() {
     '<div class="fsec">Категория</div><div class="fwrap" id="fcat"></div>' +
     '<div class="fsec">Особенности, можно выбрать несколько</div><div class="fwrap" id="ftags"></div>' +
     '<div class="fsec">Бренд, можно выбрать несколько</div><div class="fwrap" id="fbrands"></div>' +
+    '<div class="fsec">Размер, можно выбрать несколько</div><div class="fwrap" id="fsizes"></div>' +
+    '<details class="fbox"><summary>Таблица размеров</summary><div class="tbl">Размеры в европейской сетке (EUR).<br>' + SIZES.map(s => s[0] + ' — ' + s[1] + ' см').join('<br>') + '<br><br>Измеряйте длину стопы по стельке от пятки до края пальцев. Если сомневаетесь, напишите нам, поможем подобрать точно.</div></details>' +
     '<button class="btn big" id="fok">Показать</button>' +
     '<button class="btn big" id="freset" style="background:#eee;color:#000">Сбросить всё</button>';
 
@@ -258,7 +265,7 @@ function openFilters() {
 
   const drawCat = () => {
     const w = document.getElementById('fcat'); w.innerHTML = '';
-    ['Все', 'Мужские', 'Женские', 'Унисекс'].forEach(c => mk(w, (ICON[c] ? ICON[c] + ' ' : '') + c, state.cat === c, '', () => { state.cat = c; drawCat(); }));
+    ['Все', 'Мужские', 'Женские', 'Унисекс'].forEach(c => mk(w, (ICON[c] ? ICON[c] + ' ' : '') + c, state.cat === c, 'tag', () => { state.cat = (state.cat === c ? 'Все' : c); drawCat(); }));
   };
   const drawTags = () => {
     const w = document.getElementById('ftags'); w.innerHTML = '';
@@ -272,13 +279,19 @@ function openFilters() {
     const w = document.getElementById('fbrands'); w.innerHTML = '';
     brandList.forEach(br => {
       const n = count(i => i.brand === br);
-      mk(w, br + ' ' + n, state.brands.includes(br), '', () => { state.brands = state.brands.includes(br) ? state.brands.filter(x => x !== br) : [...state.brands, br]; drawBrands(); });
+      mk(w, br + ' ' + n, state.brands.includes(br), 'tag', () => { state.brands = state.brands.includes(br) ? state.brands.filter(x => x !== br) : [...state.brands, br]; drawBrands(); });
     });
   };
-  drawCat(); drawTags(); drawBrands();
+  const drawSizes = () => {
+    const w = document.getElementById('fsizes'); w.innerHTML = '';
+    SIZES.forEach(s => {
+      mk(w, s[0], state.sizes.includes(s[0]), 'tag', () => { state.sizes = state.sizes.includes(s[0]) ? state.sizes.filter(x => x !== s[0]) : [...state.sizes, s[0]]; drawSizes(); });
+    });
+  };
+  drawCat(); drawTags(); drawBrands(); drawSizes();
 
   document.getElementById('fok').onclick = () => { document.getElementById('fsheet').classList.remove('open'); render(); };
-  document.getElementById('freset').onclick = () => { state.cat = 'Все'; state.brands = []; state.tags = []; state.q = ''; document.getElementById('q').value = ''; document.getElementById('fsheet').classList.remove('open'); render(); };
+  document.getElementById('freset').onclick = () => { state.cat = 'Все'; state.brands = []; state.tags = []; state.sizes = []; state.q = ''; document.getElementById('q').value = ''; document.getElementById('fsheet').classList.remove('open'); render(); };
   document.getElementById('fsheet').classList.add('open');
 }
 
