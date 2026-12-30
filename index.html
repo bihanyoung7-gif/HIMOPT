@@ -156,6 +156,7 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
 const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSpBQDub3VR0BhyA0PsmRxcfY8zSTT1Ptb_RXaQe0E2cK3OD0fwxKFO0FbcKtqiy7CWv3MFoJ4c_VlJ/pub?gid=0&single=true&output=csv';
 const MANAGER = 'bihanyoung7';
 const BOT_LINK = 'https://t.me/han_in_move_opt_bot';
+const API = 'https://throbbing-poetry-f490him-opt-bot.bihanyoung7.workers.dev';
 const SIZES = [['33','21,5'],['34','22'],['35','22,5'],['36','23'],['37','23,5'],['38','24'],['39','24,5'],['40','25,5'],['41','26'],['42','26,5'],['43','27,5'],['44','28']];
 const SHOWN = 7;
 const CATS = ['Мужские','Женские','Унисекс'];
@@ -167,7 +168,7 @@ if (tg) { tg.ready(); tg.expand(); }
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let items = [], fav = [], sizesOpen = false;
+let items = [], fav = [], sizesOpen = false, bonus = null;
 try { fav = JSON.parse(localStorage.getItem('fav') || '[]'); } catch (e) {}
 let orders = [];
 try { orders = JSON.parse(localStorage.getItem('orders') || '[]'); } catch (e) {}
@@ -193,6 +194,15 @@ function fixLink(u) {
   if (!/^https?:/i.test(u)) return location.href.split(/[?#]/)[0].replace(/[^/]*$/, '') + u;
   const m = u.includes('drive.google') && (u.match(/\/d\/([^/?]+)/) || u.match(/[?&]id=([^&]+)/));
   return m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=w900' : u;
+}
+async function loadBonus() {
+  if (!tg || !tg.initData) return;
+  try {
+    const res = await fetch(API + '/me', {method:'POST', body:tg.initData});
+    if (!res.ok) return;
+    bonus = await res.json();
+    if (state.tab === 'profile') render();
+  } catch (e) {}
 }
 async function load() {
   try {
@@ -337,7 +347,7 @@ function render() {
 function openLink(url) { if (tg && tg.initData && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); }
 
 const write = text => openLink('https://t.me/' + MANAGER + (text ? '?text=' + encodeURIComponent(text) : ''));
-const askText = o => 'Здравствуйте! Интересует ' + o.name + ', арт. ' + o.art + (o.size ? ', размер ' + o.size : '');
+const askText = o => 'Здравствуйте! Интересует ' + o.name + ', арт. ' + o.art + (o.size ? ', размер ' + o.size : '') + (bonus ? '. Мой код: ' + bonus.id : '');
 function saveOrders() { try { localStorage.setItem('orders', JSON.stringify(orders)); } catch (e) {} }
 function addOrder(i, size) {
   orders = orders.filter(o => !(o.art === i.art && o.size === size));
@@ -371,9 +381,11 @@ function drawProfile() {
   const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
   const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || 'Гость';
   $('main').innerHTML = '<div class="page">' +
-    '<div class="bonus"><div class="cap">Бонусы за друзей</div><div class="title">Скоро</div><p>Бонусная программа пока не запущена. А пригласить друга в магазин можно уже сейчас.</p>' +
-    '<button class="invite" id="share">👥 Пригласить друга<small>Поделиться ссылкой на магазин</small></button>' +
-    '<details class="fbox"><summary>Как получить бонусы?</summary><div>1. Отправьте другу ссылку на магазин.<br>2. Друг сразу получает <b>100 бонусов</b> на первую покупку.<br>3. Вам <b>+30 бонусов</b>, как только друг зарегистрируется.<br>4. И ещё <b>+200 бонусов после его первого выполненного заказа</b>.<br>5. Бонусами можно оплатить до 20% стоимости покупки (1 бонус = 1 сом).</div></details></div>' +
+    '<div class="bonus">' + (bonus
+      ? '<div class="cap">Бонусный баланс</div><div class="title">' + bonus.bonus + ' бонусов</div><p>1 бонус = 1 сом. Приглашено друзей: ' + bonus.invited + ', из них купили: ' + bonus.bought + '.<br>Ваш код: <b>' + bonus.id + '</b></p>'
+      : '<div class="cap">Бонусы за друзей</div><div class="title">Скоро</div><p>Бонусная программа пока не запущена. А пригласить друга в магазин можно уже сейчас.</p>') +
+    '<button class="invite" id="share">👥 Пригласить друга<small>' + (bonus ? 'Поделиться своей ссылкой' : 'Поделиться ссылкой на магазин') + '</small></button>' +
+    '<details class="fbox"><summary>Как получить бонусы?</summary><div>1. Отправьте другу свою ссылку.<br>2. Друг сразу получает <b>100 бонусов</b> на первую покупку.<br>3. Вам <b>+30 бонусов</b>, как только друг запустит бота (не больше одного друга в сутки).<br>4. И ещё <b>+200 бонусов после его первого выполненного заказа</b>.<br>5. Бонусами можно оплатить до 20% стоимости покупки (1 бонус = 1 сом).</div></details></div>' +
     '<details class="fbox promo" open><summary>🎟️ Промокод</summary><div><div class="row"><input class="search" id="promo" placeholder="например, VESNA500" autocomplete="off"><button class="btn" id="apply">Применить</button></div><div class="muted" id="pmsg"></div></div></details>' +
     '<div class="nopromo">Нет активных промокодов. Следите за акциями в канале!</div>' +
     '<div class="user"><div class="ava">' + (u.photo_url ? '<img src="' + esc(u.photo_url) + '" alt="">' : esc([...name][0])) + '</div>' +
@@ -387,11 +399,12 @@ function drawProfile() {
   $('sfav').onclick = () => goTab('fav');
   $('sord').onclick = () => goTab('orders');
   $('write').onclick = () => write('');
-  $('share').onclick = () => openLink('https://t.me/share/url?url=' + encodeURIComponent(BOT_LINK) + '&text=' + encodeURIComponent('HIM OPT: обувь с Дордоя'));
+  $('share').onclick = () => openLink('https://t.me/share/url?url=' + encodeURIComponent(bonus ? bonus.link : BOT_LINK) + '&text=' + encodeURIComponent('HIM OPT: обувь с Дордоя'));
 }
 function goTab(t) {
   state.tab = t; render(); window.scrollTo(0, 0);
   jump(document.querySelector('[data-tab="' + t + '"]'));
+  if (t === 'profile') loadBonus();
   if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
 }
 
@@ -443,6 +456,7 @@ $('sheet').onclick = e => { if (e.target.id === 'sheet') $('sheet').classList.re
 $('fsheet').onclick = e => { if (e.target.id === 'fsheet') { $('fsheet').classList.remove('open'); render(); } };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => goTab(b.dataset.tab));
 load();
+loadBonus();
 </script>
 </body>
 </html>
