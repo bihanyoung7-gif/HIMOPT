@@ -89,8 +89,9 @@ if (tg) { tg.ready(); tg.expand(); }
 
 let items = [];
 let fav = JSON.parse(localStorage.getItem('fav') || '[]');
-const state = { tab: 'catalog', cat: 'Все', brand: 'Все', q: '', tag: 'Все', kind: 'Все' };
-const ICON = { 'Мужские': '👟', 'Женские': '👠', 'Унисекс': '✨', 'Кроссовки': '👟', 'Туфли': '👠', 'Сапоги': '🥾', 'Сланцы': '🩴' };
+const state = { tab: 'catalog', cat: 'Все', brands: [], tags: [], q: '' };
+const ICON = { 'Мужские': '👟', 'Женские': '👠', 'Унисекс': '✨', 'туфли': '👠', 'кожа': '🟤', 'замша': '✨', 'зима': '❄️', 'хит': '🔥', 'классика': '💼', 'новинка': '⚡' };
+const HIDE = ['новый год'];
 
 function parseCSV(text) {
   const rows = []; let row = [], cur = '', inq = false;
@@ -148,23 +149,11 @@ function filtered() {
       const own = i.cat.toLowerCase();
       if (own !== c && own !== 'унисекс') return false;
     }
-    if (state.tag !== 'Все' && !i.tags.includes(state.tag.toLowerCase())) return false;
-    if (state.kind !== 'Все' && !i.tags.includes(state.kind.toLowerCase())) return false;
-    if (state.brand !== 'Все' && i.brand !== state.brand) return false;
+    if (state.tags.length && !state.tags.every(t => i.tags.includes(t))) return false;
+    if (state.brands.length && !state.brands.includes(i.brand)) return false;
     const q = state.q.toLowerCase();
     if (q && !(i.name + ' ' + i.art + ' ' + i.brand).toLowerCase().includes(q)) return false;
     return true;
-  });
-}
-
-function chips(el, list, key, isTag) {
-  el.innerHTML = '';
-  ['Все', ...list].forEach(v => {
-    const b = document.createElement('div');
-    b.className = 'chip' + (isTag && v !== 'Все' ? ' tag' : '') + (state[key] === v ? ' on' : '');
-    b.textContent = (ICON[v] ? ICON[v] + ' ' : '') + v;
-    b.onclick = () => { state[key] = v; render(); };
-    el.appendChild(b);
   });
 }
 
@@ -176,17 +165,14 @@ function render() {
 
   if (!isCatalog) {
     main.innerHTML = '<div class="panel" style="border-radius:0"><h3>HIM OPT</h3>' +
-      '<p>Рынок Дордой Европа, -1 ряд, 29 павильон</p>' +
+      '<p>Рынок Дордой Европа, 1 ряд, 25 павильон</p>' +
       '<button class="btn big" onclick="openChat()">Написать в Телеграм</button>' +
       '<p class="muted">Цены и наличие уточняйте в чате.</p></div>';
     return;
   }
 
-  const brands = [...new Set(items.map(i => i.brand).filter(Boolean))];
-  chips(document.getElementById('cats'), ['Мужские', 'Женские', 'Унисекс'], 'cat', false);
-  chips(document.getElementById('kinds'), ['Кроссовки', 'Туфли', 'Сапоги', 'Сланцы'], 'kind', false);
-  chips(document.getElementById('brands'), brands, 'brand', false);
-  document.getElementById('fn').textContent = state.tag !== 'Все' ? '1' : '';
+  const nf = (state.cat !== 'Все' ? 1 : 0) + state.tags.length + state.brands.length;
+  document.getElementById('fn').textContent = nf ? nf : '';
 
   const list = filtered();
   document.getElementById('count').textContent = list.length + ' моделей';
@@ -241,26 +227,59 @@ function openItem(art) {
   document.getElementById('sheet').classList.add('open');
 }
 
-document.getElementById('sheet').onclick = e => { if (e.target.id === 'sheet') e.target.classList.remove('open'); };
-document.getElementById('q').oninput = e => { state.q = e.target.value; render(); };
-document.getElementById('fbtn').onclick = () => {
-  const tags = [...new Set(items.flatMap(i => i.tags))].map(t => t[0].toUpperCase() + t.slice(1));
+function count(fn) { return items.filter(fn).length; }
+
+function openFilters() {
+  const tagList = [...new Set(items.flatMap(i => i.tags))].filter(t => !HIDE.includes(t));
+  const brandList = [...new Set(items.map(i => i.brand).filter(Boolean))];
   const fp = document.getElementById('fpanel');
-  fp.innerHTML = '<h3>Фильтры</h3><div class="fsec">Особенности</div><div class="fwrap" id="ftags"></div>' +
-    '<button class="btn big" id="fok">Показать</button><button class="btn big" id="freset" style="background:#eee;color:#000">Сбросить всё</button>';
-  const wrap = document.getElementById('ftags');
-  ['Все', ...tags].forEach(t => {
+  fp.innerHTML = '<h3>Фильтры</h3>' +
+    '<div class="fsec">Категория</div><div class="fwrap" id="fcat"></div>' +
+    '<div class="fsec">Особенности, можно выбрать несколько</div><div class="fwrap" id="ftags"></div>' +
+    '<div class="fsec">Бренд, можно выбрать несколько</div><div class="fwrap" id="fbrands"></div>' +
+    '<button class="btn big" id="fok">Показать</button>' +
+    '<button class="btn big" id="freset" style="background:#eee;color:#000">Сбросить всё</button>';
+
+  const mk = (wrap, label, on, extraClass, click) => {
     const b = document.createElement('div');
-    b.className = 'chip' + (t !== 'Все' ? ' tag' : '') + (state.tag === t ? ' on' : '');
-    b.textContent = t;
-    b.onclick = () => { state.tag = t; wrap.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+    b.className = 'chip' + (extraClass ? ' ' + extraClass : '') + (on ? ' on' : '');
+    b.textContent = label;
+    b.onclick = click;
     wrap.appendChild(b);
-  });
+  };
+
+  const drawCat = () => {
+    const w = document.getElementById('fcat'); w.innerHTML = '';
+    ['Все', 'Мужские', 'Женские', 'Унисекс'].forEach(c => mk(w, (ICON[c] ? ICON[c] + ' ' : '') + c, state.cat === c, '', () => { state.cat = c; drawCat(); }));
+  };
+  const drawTags = () => {
+    const w = document.getElementById('ftags'); w.innerHTML = '';
+    mk(w, 'Все', !state.tags.length, '', () => { state.tags = []; drawTags(); });
+    tagList.forEach(t => {
+      const n = count(i => i.tags.includes(t));
+      const label = (ICON[t] ? ICON[t] + ' ' : '') + t[0].toUpperCase() + t.slice(1) + ' ' + n;
+      mk(w, label, state.tags.includes(t), 'tag', () => { state.tags = state.tags.includes(t) ? state.tags.filter(x => x !== t) : [...state.tags, t]; drawTags(); });
+    });
+  };
+  const drawBrands = () => {
+    const w = document.getElementById('fbrands'); w.innerHTML = '';
+    mk(w, 'Все', !state.brands.length, '', () => { state.brands = []; drawBrands(); });
+    brandList.forEach(br => {
+      const n = count(i => i.brand === br);
+      mk(w, br + ' ' + n, state.brands.includes(br), '', () => { state.brands = state.brands.includes(br) ? state.brands.filter(x => x !== br) : [...state.brands, br]; drawBrands(); });
+    });
+  };
+  drawCat(); drawTags(); drawBrands();
+
   document.getElementById('fok').onclick = () => { document.getElementById('fsheet').classList.remove('open'); render(); };
-  document.getElementById('freset').onclick = () => { state.cat = 'Все'; state.brand = 'Все'; state.tag = 'Все'; state.kind = 'Все'; state.q = ''; document.getElementById('q').value = ''; document.getElementById('fsheet').classList.remove('open'); render(); };
+  document.getElementById('freset').onclick = () => { state.cat = 'Все'; state.brands = []; state.tags = []; state.q = ''; document.getElementById('q').value = ''; document.getElementById('fsheet').classList.remove('open'); render(); };
   document.getElementById('fsheet').classList.add('open');
-};
+}
+
+document.getElementById('sheet').onclick = e => { if (e.target.id === 'sheet') e.target.classList.remove('open'); };
 document.getElementById('fsheet').onclick = e => { if (e.target.id === 'fsheet') e.target.classList.remove('open'); };
+document.getElementById('q').oninput = e => { state.q = e.target.value; render(); };
+document.getElementById('fbtn').onclick = openFilters;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; render(); });
 
 load();
