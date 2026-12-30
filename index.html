@@ -18,17 +18,20 @@ input.search{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius
 .btn{border:0;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:700;background:var(--accent);color:#fff;cursor:pointer}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;cursor:pointer}
+.chip{flex:none;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;cursor:pointer;transition:background .25s ease,color .25s ease,border-color .25s ease,transform .18s cubic-bezier(.3,1.6,.5,1);user-select:none}
+.chip:active{transform:scale(.92)}
+.chip.pop{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.88)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.chip.tag{background:var(--goldsoft);border-color:var(--gold);color:#6b4e0a}
-.chip.tag.on{background:var(--gold);color:#000;border-color:var(--gold)}
+.chip.tag{background:#fff;border-color:var(--line);color:var(--ink)}
+.chip.tag.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;cursor:pointer}
 .card img{width:100%;aspect-ratio:1/1;object-fit:cover;background:#eee;display:block}
 .card .info{padding:8px 10px 12px}
 .card .name{font-size:13px;line-height:1.3;min-height:34px;font-weight:500}
 .card .price{font-weight:800;margin-top:4px;color:var(--accent)}
-.badge{position:absolute;left:8px;top:8px;background:var(--gold);color:#000;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px}
+.badge{position:absolute;left:8px;top:8px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px}
 .heart{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:#fff;border:0;font-size:16px;cursor:pointer}
 .empty{text-align:center;color:var(--muted);padding:60px 20px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:6}
@@ -53,7 +56,7 @@ nav button.on{color:var(--accent);font-weight:800}
 .muted{color:var(--muted);font-size:13px}
 .fsec{margin:14px 0 6px;font-weight:800;font-size:13px;color:var(--muted);text-transform:uppercase}
 .fwrap{display:flex;flex-wrap:wrap;gap:8px}
-#fn{display:inline-block;min-width:18px;margin-left:4px;padding:1px 6px;border-radius:9px;background:var(--gold);color:#000;font-size:12px}
+#fn{display:inline-block;min-width:18px;margin-left:4px;padding:1px 6px;border-radius:9px;background:#fff;color:var(--accent);font-size:12px;font-weight:800}
 #fn:empty{display:none}
 </style>
 </head>
@@ -244,7 +247,12 @@ function openFilters() {
     const b = document.createElement('div');
     b.className = 'chip' + (extraClass ? ' ' + extraClass : '') + (on ? ' on' : '');
     b.textContent = label;
-    b.onclick = click;
+    b.dataset.k = label;
+    b.onclick = () => {
+      click();
+      const nb = [...wrap.children].find(x => x.dataset.k === label);
+      if (nb) { nb.classList.add('pop'); setTimeout(() => nb.classList.remove('pop'), 400); }
+    };
     wrap.appendChild(b);
   };
 
@@ -254,7 +262,6 @@ function openFilters() {
   };
   const drawTags = () => {
     const w = document.getElementById('ftags'); w.innerHTML = '';
-    mk(w, 'Все', !state.tags.length, '', () => { state.tags = []; drawTags(); });
     tagList.forEach(t => {
       const n = count(i => i.tags.includes(t));
       const label = (ICON[t] ? ICON[t] + ' ' : '') + t[0].toUpperCase() + t.slice(1) + ' ' + n;
@@ -263,7 +270,6 @@ function openFilters() {
   };
   const drawBrands = () => {
     const w = document.getElementById('fbrands'); w.innerHTML = '';
-    mk(w, 'Все', !state.brands.length, '', () => { state.brands = []; drawBrands(); });
     brandList.forEach(br => {
       const n = count(i => i.brand === br);
       mk(w, br + ' ' + n, state.brands.includes(br), '', () => { state.brands = state.brands.includes(br) ? state.brands.filter(x => x !== br) : [...state.brands, br]; drawBrands(); });
