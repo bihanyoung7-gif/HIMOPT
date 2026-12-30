@@ -54,6 +54,7 @@ nav button.on{color:var(--accent);font-weight:800}
 .arr.r{right:8px}
 .cnt{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:10px}
 .muted{color:var(--muted);font-size:13px}
+.chip.more{background:#fff;border:1px dashed #cdbfc3;color:var(--muted)}
 .fbox{margin:12px 0;border:1px solid var(--line);border-radius:14px;background:#faf6ec;overflow:hidden}
 .fbox summary{padding:12px 14px;font-weight:800;font-size:14px;cursor:pointer}
 .fbox .tbl{padding:0 14px 14px;font-size:13px;color:var(--muted);line-height:1.7}
@@ -96,7 +97,9 @@ if (tg) { tg.ready(); tg.expand(); }
 let items = [];
 let fav = JSON.parse(localStorage.getItem('fav') || '[]');
 const state = { tab: 'catalog', cat: 'Все', brands: [], tags: [], sizes: [], q: '' };
-const SIZES = [['36','23'],['37','23,5'],['38','24'],['39','24,5'],['40','25,5'],['41','26'],['42','26,5'],['43','27,5'],['44','28'],['45','29'],['46','29,5'],['47','30'],['48','30,5'],['49','31']];
+const SIZES = [['33','21,5'],['34','22'],['35','22,5'],['36','23'],['37','23,5'],['38','24'],['39','24,5'],['40','25,5'],['41','26'],['42','26,5'],['43','27,5'],['44','28']];
+const SHOWN = 7;
+let sizesOpen = false;
 const ICON = { 'Мужские': '👟', 'Женские': '👠', 'Унисекс': '✨', 'туфли': '👠', 'кожа': '🥾', 'замша': '✨', 'зима': '❄️', 'хит': '🔥', 'классика': '💼', 'новинка': '⚡' };
 const HIDE = ['новый год'];
 
@@ -284,9 +287,16 @@ function openFilters() {
   };
   const drawSizes = () => {
     const w = document.getElementById('fsizes'); w.innerHTML = '';
-    SIZES.forEach(s => {
+    mk(w, 'Все', !state.sizes.length, 'tag', () => { state.sizes = []; drawSizes(); });
+    const list = sizesOpen ? SIZES : SIZES.slice(0, SHOWN);
+    list.forEach(s => {
       mk(w, s[0], state.sizes.includes(s[0]), 'tag', () => { state.sizes = state.sizes.includes(s[0]) ? state.sizes.filter(x => x !== s[0]) : [...state.sizes, s[0]]; drawSizes(); });
     });
+    const more = document.createElement('div');
+    more.className = 'chip more';
+    more.textContent = sizesOpen ? 'Свернуть ▴' : 'Ещё ' + (SIZES.length - SHOWN) + ' ▾';
+    more.onclick = () => { sizesOpen = !sizesOpen; drawSizes(); };
+    w.appendChild(more);
   };
   drawCat(); drawTags(); drawBrands(); drawSizes();
 
