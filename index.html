@@ -378,7 +378,21 @@ body{background:#fff}
 .panel .chip.on{background:var(--accent);border-color:var(--accent)}
 .card{border:0;box-shadow:0 2px 14px rgba(0,0,0,.09)}
 .order,.nopromo{border-color:#e3e5e9}
-#panel .phead{cursor:pointer;touch-action:none}
+#panel .phead,#opanel .phead{cursor:grab;touch-action:none}
+.sheet.open .panel{animation:up .38s cubic-bezier(.2,.8,.2,1)}
+.sheet{transition:opacity .24s ease}
+.sheet.closing{opacity:0;pointer-events:none}
+.sheet.open.closing .panel{animation:down .24s cubic-bezier(.4,0,.8,.4) forwards}
+@keyframes down{to{transform:translateY(100%)}}
+.okbox{position:relative;width:96px;height:96px;margin:0 auto 6px;animation:okpop .6s cubic-bezier(.3,1.6,.5,1) both}
+.okbox::before,.okbox::after{content:'';position:absolute;inset:6px;border-radius:50%;border:2px solid #22b566;opacity:0;animation:okring 1.8s ease-out .8s infinite}
+.okbox::after{animation-delay:1.7s}
+.ok{position:relative;width:96px;height:96px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ok circle{fill:#22b566;filter:drop-shadow(0 6px 10px rgba(34,181,102,.35))}
+.ok path{stroke:#fff;stroke-width:8;stroke-dasharray:60;stroke-dashoffset:60;animation:okdraw .45s ease-out .45s forwards}
+@keyframes okpop{from{transform:scale(0)}}
+@keyframes okdraw{to{stroke-dashoffset:0}}
+@keyframes okring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.65);opacity:0}}
 </style>
 </head>
 <body>
@@ -769,8 +783,43 @@ function toast(text) {
   $('toast').textContent = text; $('toast').classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2000);
 }
-function openCart() { drawCart(); $('csheet').classList.add('open'); }
-const closeCart = () => $('csheet').classList.remove('open');
+// окно уезжает вниз и только потом скрывается
+function openSheet(id) { const el = $(id); clearTimeout(el.hideTimer); el.classList.remove('closing'); const p = el.querySelector('.panel'); if (p) p.style.animation = p.style.transform = p.style.transition = ''; el.classList.add('open'); }
+function closeSheet(id) {
+  const el = $(id);
+  if (!el.classList.contains('open') || el.classList.contains('closing')) return;
+  el.classList.add('closing');
+  el.hideTimer = setTimeout(() => el.classList.remove('open', 'closing'), 240);
+}
+// окно едет за пальцем; потянули дальше 80px или просто нажали на чёрточку — закрываем
+function dragClose(id) {
+  const panel = $(id).querySelector('.panel'), head = panel.querySelector('.phead');
+  let y0 = null, dy = 0;
+  panel.style.transform = '';
+  head.onpointerdown = e => { y0 = e.clientY; dy = 0; head.setPointerCapture(e.pointerId); };
+  head.onpointermove = e => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.clientY - y0);
+    panel.style.animation = 'none';
+    panel.style.transform = 'translateY(' + dy + 'px)';
+  };
+  head.onpointerup = () => {
+    if (y0 === null) return;
+    y0 = null;
+    panel.style.animation = 'none';
+    if (dy < 6 || dy > 80) {
+      panel.style.transition = 'transform .24s ease-in';
+      panel.style.transform = 'translateY(100%)';
+      closeSheet(id);
+    } else {
+      panel.style.transition = 'transform .2s ease';
+      panel.style.transform = '';
+    }
+  };
+  head.onpointercancel = () => { y0 = null; panel.style.transform = ''; };
+}
+function openCart() { drawCart(); openSheet('csheet'); }
+const closeCart = () => closeSheet('csheet');
 function drawCart() {
   const {lines, qty, total} = cartSum();
   const off = bonus ? Math.min(bonus.bonus, Math.floor(total * 0.2)) : 0;
@@ -793,7 +842,7 @@ function drawCart() {
     el.querySelector('.rm').onclick = () => { cart = cart.filter(x => x !== c); saveCart(); drawCart(); };
   });
   if (off > 0) $('cuse').onclick = () => { useBonus = !useBonus; drawCart(); };
-  $('corder').onclick = () => { closeCart(); openCheckout(lines.map(l => ({i:l.i, size:l.c.size, qty:l.c.qty})), true); };
+  $('corder').onclick = () => { $('csheet').classList.remove('open'); openCheckout(lines.map(l => ({i:l.i, size:l.c.size, qty:l.c.qty})), true); };
 }
 function bonusBox(total, off) {
   return '<div class="pbonus cb"><div><b>🟡 ' + (useBonus ? 'Бонусами: −' + off : 'У вас ' + bonus.bonus + ' бонусов') + '</b><small>' +
@@ -803,17 +852,23 @@ function bonusBox(total, off) {
 const myPromos = () => (bonus && bonus.promos) || [];
 const findPromo = v => myPromos().find(p => p.code === String(v).trim().toUpperCase());
 const DELIVERY = ['Яндекс Доставка','Карго','Самовывоз','Другой способ'];
-const PAYMENT = ['Предоплата переводом','Предоплата картой'];
+const PAYMENT = ['Предоплата по номеру карты'];
+let draftComment = '';
 function openCheckout(list, fromCart) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('form') || '{}'); } catch (e) {}
   const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
-  const f = {name:saved.name || [u.first_name, u.last_name].filter(Boolean).join(' '), phone:saved.phone || '', delivery:DELIVERY.includes(saved.delivery) ? saved.delivery : DELIVERY[0], pay:PAYMENT.includes(saved.pay) ? saved.pay : PAYMENT[0], address:saved.address || '', promo:'', comment:''};
+  const f = {name:saved.name || [u.first_name, u.last_name].filter(Boolean).join(' '), phone:saved.phone || '', delivery:DELIVERY.includes(saved.delivery) ? saved.delivery : DELIVERY[0], pay:PAYMENT.includes(saved.pay) ? saved.pay : PAYMENT[0], address:saved.address || '', promo:'', comment:draftComment};
+  const keep = () => {
+    ['name','phone','address'].forEach(k => f[k] = $('o' + k).value);
+    draftComment = $('ocomment').value;
+    try { localStorage.setItem('form', JSON.stringify(f)); } catch (e) {}
+  };
   const total = list.reduce((n, l) => n + priceOf(l.i) * l.qty, 0);
   const off = () => bonus ? Math.min(bonus.bonus, Math.floor(total * 0.2)) : 0;
   const field = (id, label, ph, extra) => '<label class="flab">' + label + '</label><input class="inp" id="o' + id + '" placeholder="' + ph + '" value="' + esc(f[id]) + '" ' + (extra || '') + '>';
   const opts = (id, arr) => '<div class="opts" data-f="' + id + '">' + arr.map(x => '<button class="opt' + (f[id] === x ? ' on' : '') + '">' + x + '</button>').join('') + '</div>';
-  $('opanel').innerHTML = '<div class="phead"><div class="grip"></div><button class="close">×</button></div><h3 class="ttl">Оформление заказа</h3>' +
+  $('opanel').innerHTML = '<div class="phead"><div class="grip"></div></div><h3 class="ttl">Оформление заказа</h3>' +
     list.map(l => '<div class="oline"><span>' + esc(l.i.name) + ' · арт. ' + esc(l.i.art) + (l.size ? ' · ' + esc(l.size) + ' EU' : '') + ' × ' + l.qty + '</span><b>' + som(priceOf(l.i) * l.qty) + '</b></div>').join('') +
     field('name', 'Имя и фамилия', 'Ваше имя') + field('phone', 'Телефон', '+996 700 123 456', 'type="tel"') +
     '<label class="flab">Доставка</label>' + opts('delivery', DELIVERY) +
@@ -821,11 +876,11 @@ function openCheckout(list, fromCart) {
     field('address', 'Город и адрес', 'Город, улица, дом') +
     '<div id="obonus"></div>' +
     '<label class="flab">Промокод (если есть)</label><div class="row"><input class="inp" id="opromo" placeholder="КОД"><button class="btn out" id="oapply">Применить</button></div><div class="muted" id="opmsg"></div>' +
-    '<label class="flab">Комментарий (необязательно)</label><textarea class="inp" id="ocomment" rows="3" placeholder="Когда отправить, подберите размер…"></textarea>' +
+    '<label class="flab">Комментарий (необязательно)</label><textarea class="inp" id="ocomment" rows="3" placeholder="Когда отправить, подберите размер…">' + esc(f.comment) + '</textarea>' +
     '<div class="sum ot"><span>Итого</span><strong id="ototal"></strong></div><div class="oerr" id="oerr"></div>' +
     '<button class="btn big dark" id="osend">Подтвердить заказ</button>' +
     '<p class="muted onote">Мы свяжемся с вами в Telegram, подтвердим наличие и подскажем, как оплатить. <a id="orules">Условия заказа</a></p>';
-  $('osheet').classList.add('open');
+  openSheet('osheet');
   $('opanel').scrollTop = 0;
   const drawBonus = () => {
     const p = findPromo($('opromo').value);
@@ -837,9 +892,11 @@ function openCheckout(list, fromCart) {
   };
   $('cpanel').innerHTML = '';
   drawBonus();
-  $('opanel').querySelector('.close').onclick = () => $('osheet').classList.remove('open');
+  dragClose('osheet');
+  ['name','phone','address','comment'].forEach(k => $('o' + k).addEventListener('input', keep));
   $('opanel').querySelectorAll('.opts').forEach(box => box.querySelectorAll('.opt').forEach(b => b.onclick = () => {
     f[box.dataset.f] = b.textContent;
+    keep();
     box.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b));
   }));
   $('opromo').oninput = drawBonus;
@@ -848,7 +905,7 @@ function openCheckout(list, fromCart) {
     drawBonus();
     if (!findPromo($('opromo').value)) $('opmsg').textContent = $('opromo').value.trim() ? 'Такого активного промокода нет' : 'Введите промокод';
   };
-  $('orules').onclick = () => $('tsheet').classList.add('open');
+  $('orules').onclick = () => openSheet('tsheet');
   $('osend').onclick = async () => {
     ['name','phone','address','promo','comment'].forEach(k => f[k] = $('o' + k).value.trim());
     if (!f.name || f.phone.replace(/\D/g, '').length < 9) { $('oerr').textContent = 'Напишите имя и телефон'; return; }
@@ -862,7 +919,7 @@ function openCheckout(list, fromCart) {
     const done = () => {
       list.forEach(l => addOrder(l.i, l.size));
       if (fromCart) { cart = []; saveCart(); }
-      useBonus = false; render();
+      useBonus = false; draftComment = ''; render();
     };
     $('osend').disabled = true; $('osend').textContent = 'Отправляем…';
     let sent = false;
@@ -875,10 +932,13 @@ function openCheckout(list, fromCart) {
     done();
     if (sent && p) bonus.promos = myPromos().filter(x => x !== p);
     if (sent) {
-      $('opanel').innerHTML = '<div class="grip"></div><div class="hero"><div class="big-ico">✅</div><h3>Заказ отправлен</h3><p>Мы напишем вам в Telegram, подтвердим наличие и подскажем, как оплатить.</p><button class="btn" id="ook">Понятно</button></div>';
-      $('ook').onclick = () => $('osheet').classList.remove('open');
+      $('opanel').innerHTML = '<div class="phead"><div class="grip"></div></div><div class="hero"><div class="okbox"><svg class="ok" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="42"/><path d="M29 50 42 63 68 36"/></svg></div><h3>Заказ отправлен</h3><p>Мы напишем вам в Telegram, подтвердим наличие и подскажем, как оплатить.</p><button class="btn" id="ook">Понятно</button></div>';
+      $('ook').onclick = () => closeSheet('osheet');
+      $('opanel').scrollTop = 0;
+      dragClose('osheet');
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     } else {
-      $('osheet').classList.remove('open');
+      closeSheet('osheet');
       write('Здравствуйте! Хочу оформить заказ:\n' + order.items.map((x, n) => (n + 1) + '. ' + x.name + ', арт. ' + x.art + (x.size ? ', размер ' + x.size : '') + ' × ' + x.qty).join('\n') +
         '\nИтого: ' + som(order.total) + (used ? ' (списать ' + used + ' бонусов)' : '') + '\n' + f.name + ', ' + f.phone + '\n' + f.delivery + (f.address ? ', ' + f.address : '') + '\nОплата: ' + f.pay +
         (f.promo ? '\nПромокод: ' + f.promo : '') + (f.comment ? '\n' + f.comment : '') + (bonus ? '\nМой код: ' + bonus.id : ''));
@@ -919,15 +979,11 @@ function openItem(i) {
     '<div class="bar"><div class="two"><button class="btn dark" id="cart"></button><button class="btn out bold" id="ask">⚡ Заказать</button></div>' +
     '<button class="btn mgr" id="mgr">💬 Написать менеджеру</button></div>';
   $('panel').querySelectorAll('.rcard').forEach(c => c.onclick = () => openItem(items.find(x => x.art === c.dataset.art)));
-  $('sheet').classList.add('open');
+  openSheet('sheet');
   $('panel').scrollTop = 0;
   wire($('panel').querySelector('.gal'));
-  // крестика нет: карточка закрывается нажатием мимо неё, по чёрточке сверху или свайпом вниз по ней
-  const head = $('panel').querySelector('.phead'), shut = () => $('sheet').classList.remove('open');
-  let y0 = null;
-  head.onclick = shut;
-  head.ontouchstart = e => { y0 = e.touches[0].clientY; };
-  head.ontouchmove = e => { if (y0 !== null && e.touches[0].clientY - y0 > 40) { y0 = null; shut(); } };
+  // крестика нет: карточка закрывается нажатием мимо неё, по чёрточке сверху или если потянуть за неё вниз
+  dragClose('sheet');
   const els = [...$('panel').querySelectorAll('.size')];
   els.forEach(el => el.onclick = () => {
     chosen = chosen === el.dataset.s ? null : el.dataset.s;
@@ -970,7 +1026,7 @@ function openItem(i) {
       '<button id="pb">' + (use ? '✕ Отменить' : off > 0 ? 'Списать ' + off : 'Получить') + '</button>';
     $('pb').onclick = () => {
       if (off > 0) { useBonus = !useBonus; paintBonus(); if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); }
-      else { $('sheet').classList.remove('open'); goTab('profile'); }
+      else { closeSheet('sheet'); goTab('profile'); }
     };
   };
   paintBonus();
@@ -1002,7 +1058,7 @@ function openNotify(i) {
     '<div class="sizes">' + SIZES.filter(x => !i.sizes.includes(x[0])).map(x => '<div class="size" data-s="' + x[0] + '"><b>' + x[0] + '</b></div>').join('') + '</div>' +
     '<input class="search nin" id="nsize" inputmode="numeric" maxlength="2" placeholder="или укажите размер (EUR), например 42">' +
     '<div class="muted" id="nmsg"></div><button class="btn big bell solid" id="ngo">🔔 Уведомить о поступлении</button>';
-  $('nsheet').classList.add('open');
+  openSheet('nsheet');
   const els = [...$('npanel').querySelectorAll('.size')];
   const mark = () => els.forEach(x => x.classList.toggle('on', x.dataset.s === size));
   els.forEach(el => el.onclick = () => { size = el.dataset.s; $('nsize').value = ''; mark(); });
@@ -1040,9 +1096,9 @@ function openFilters() {
     chip($('fsizes'), sizesOpen ? 'Свернуть ▴' : 'Ещё ' + (SIZES.length - SHOWN) + ' ▾', false, 'more', () => { sizesOpen = !sizesOpen; draw(); });
   };
   draw();
-  $('fok').onclick = () => { $('fsheet').classList.remove('open'); render(); };
-  $('freset').onclick = () => { Object.assign(state, {cat:'Все', tags:[], brands:[], sizes:[], q:''}); $('q').value = ''; $('fsheet').classList.remove('open'); render(); };
-  $('fsheet').classList.add('open');
+  $('fok').onclick = () => { closeSheet('fsheet'); render(); };
+  $('freset').onclick = () => { Object.assign(state, {cat:'Все', tags:[], brands:[], sizes:[], q:''}); $('q').value = ''; closeSheet('fsheet'); render(); };
+  openSheet('fsheet');
 }
 $('fbtn').onclick = openFilters;
 $('bag').onclick = openCart;
@@ -1054,14 +1110,15 @@ new MutationObserver(() => {
 }).observe(document.body, {subtree:true, attributes:true, attributeFilter:['class']});
 $('cbar').onclick = openCart;
 $('csheet').onclick = e => { if (e.target.id === 'csheet') closeCart(); };
-$('nsheet').onclick = e => { if (e.target.id === 'nsheet') $('nsheet').classList.remove('open'); };
-$('terms').onclick = () => $('tsheet').classList.add('open');
-$('tok').onclick = () => $('tsheet').classList.remove('open');
-$('tsheet').onclick = e => { if (e.target.id === 'tsheet') $('tsheet').classList.remove('open'); };
+$('nsheet').onclick = e => { if (e.target.id === 'nsheet') closeSheet('nsheet'); };
+$('terms').onclick = () => openSheet('tsheet');
+$('tok').onclick = () => closeSheet('tsheet');
+$('tsheet').onclick = e => { if (e.target.id === 'tsheet') closeSheet('tsheet'); };
 $('twrite').onclick = () => write('Здравствуйте! Хочу уточнить условия заказа.' + (bonus ? ' Мой код: ' + bonus.id : ''));
 $('q').oninput = e => { state.q = e.target.value; render(); };
-$('sheet').onclick = e => { if (e.target.id === 'sheet') $('sheet').classList.remove('open'); };
-$('fsheet').onclick = e => { if (e.target.id === 'fsheet') { $('fsheet').classList.remove('open'); render(); } };
+$('osheet').onclick = e => { if (e.target.id === 'osheet') closeSheet('osheet'); };
+$('sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet('sheet'); };
+$('fsheet').onclick = e => { if (e.target.id === 'fsheet') { closeSheet('fsheet'); render(); } };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => goTab(b.dataset.tab));
 load();
 loadBonus();
