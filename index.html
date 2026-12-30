@@ -224,6 +224,35 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
 .coin{width:42px;height:42px;font-size:22px;text-decoration:none}
 .bt b{font-size:15px}
 .bt small{font-size:12px}
+.sheet{background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.sheet .panel{box-shadow:0 -8px 30px rgba(0,0,0,.18);overscroll-behavior:contain}
+.sheet.open .panel{animation:up .35s cubic-bezier(.2,.8,.2,1)}
+#nosize,#notify{font-size:13px;font-weight:700;padding:11px;margin-top:8px}
+.mrow{display:flex;gap:8px;overflow-x:auto;margin:10px 0 4px;scrollbar-width:none}
+.mrow::-webkit-scrollbar{display:none}
+.rcard{flex:0 0 118px;min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;padding-bottom:8px}
+.rcard img,.rcard .noimg{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:#eee}
+.rname{font-size:11px;line-height:1.3;height:29px;overflow:hidden;margin:6px 8px 0}
+.rcard .price{font-size:13px;margin:4px 8px 0}
+.phead{position:sticky;top:-16px;z-index:4;margin:-16px -16px 6px;height:46px;background:#fff;display:flex;align-items:center;justify-content:center}
+.phead .grip{margin:0}
+#panel .phead .close{position:absolute;float:none;right:12px;top:7px;margin:0;transform:none;width:32px;height:32px;background:#eee}
+.gtools{position:absolute;right:8px;top:8px;display:flex;gap:8px;z-index:2}
+.gbtn{width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.93);color:#000;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.gbtn.on,.favb.on{color:#e5172f}
+.shi{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+.how{margin-top:14px}
+.how div{padding:0 14px 14px;font-size:13px;line-height:1.7;color:#444}
+.two.acts{margin:10px 0 6px;padding:0}
+.two.acts .btn{padding:12px 6px;font-size:13px}
+.rcard{position:relative}
+.rcard .badge{position:absolute;left:6px;top:88px;font-size:9px;padding:2px 6px}
+.rbrand{font-size:9px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:6px 8px 0}
+.rcard .rname{margin-top:2px}
+.bar .two{margin-top:8px;padding:0}
+.bar .two .btn{padding:14px 6px}
+.btn.out.bold{border:1.5px solid #000}
+.btn.mgr{display:block;width:100%;margin-top:8px;padding:12px;background:#f1efef;color:#000}
 </style>
 </head>
 <body>
@@ -324,6 +353,7 @@ async function load() {
     return;
   }
   render();
+  openShared();
 }
 const models = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'модель' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'модели' : 'моделей');
 const money = v => { const n = String(v).replace(/\D/g, ''); return n ? Number(n).toLocaleString('ru-RU') + ' сом' : ''; };
@@ -474,12 +504,12 @@ function drawOrders() {
   const bind = () => { $('refresh').onclick = e => { e.target.classList.remove('spin'); void e.target.offsetWidth; e.target.classList.add('spin'); setTimeout(load, 600); }; };
   if (!orders.length) {
     main.innerHTML = '<div class="page">' + head + '<div class="hero"><div class="big-ico">📦</div><h3>Здесь появятся ваши заказы</h3>' +
-      '<p>Выберите пару в каталоге и нажмите «Написать». Модель сохранится на этом экране.</p><button class="btn" id="tocat">👟 Перейти в каталог</button></div></div>';
+      '<p>Выберите пару в каталоге и нажмите «Заказать». Модель сохранится на этом экране.</p><button class="btn" id="tocat">👟 Перейти в каталог</button></div></div>';
     bind();
     $('tocat').onclick = () => goTab('catalog');
     return;
   }
-  main.innerHTML = '<div class="page">' + head + '<div class="muted">Модели, по которым вы нажимали «Написать» с этого телефона. Наличие и статус уточняйте в чате.</div>' +
+  main.innerHTML = '<div class="page">' + head + '<div class="muted">Модели, по которым вы нажимали «Заказать» с этого телефона. Наличие и статус уточняйте в чате.</div>' +
     orders.map(o => '<div class="order">' + (o.photo ? '<img referrerpolicy="no-referrer" src="' + esc(o.photo) + '" alt="">' : '') +
       '<div class="txt"><div class="name">' + esc(o.name) + '</div><div class="muted">Арт: ' + esc(o.art) + (o.size ? ' · размер ' + esc(o.size) : '') + ' · ' + new Date(o.time).toLocaleDateString('ru-RU') + '</div>' +
       '<div class="price">' + money(o.price) + '</div><div class="acts"><button class="btn again">Написать ещё раз</button><button class="btn light del">Убрать</button></div></div></div>').join('') + '</div>';
@@ -535,8 +565,33 @@ function goTab(t) {
 }
 
 const cm = v => { const r = SIZES.find(x => x[0] === v); return r ? r[1].replace(',', '.') + ' см' : ''; };
+let recent = [];
+try { recent = JSON.parse(localStorage.getItem('recent') || '[]'); } catch (e) {}
+function similar(i) {
+  const score = x => (x.brand && x.brand === i.brand ? 2 : 0) + (x.cat === i.cat ? 1 : 0);
+  return items.filter(x => x.art !== i.art && score(x) > 0).sort((a, b) => score(b) - score(a)).slice(0, 10);
+}
+function row(title, list) {
+  if (!list.length) return '';
+  return '<div class="stitle">' + title + '</div><div class="mrow">' + list.map(x =>
+    '<div class="rcard" data-art="' + esc(x.art) + '">' + (x.tags.includes('хит') ? '<span class="badge hit">🔥 ХИТ</span>' : x.tags.includes('новинка') ? '<span class="badge new">✨ NEW</span>' : '') + (x.photos[0] ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(x.photos[0]) + '" alt="">' : '<div class="noimg"></div>') +
+    '<div class="rbrand">' + esc(x.brand) + '</div><div class="rname">' + esc(x.name) + '</div><div class="price">' + money(x.price) + '</div></div>').join('') + '</div>';
+}
+const SHARE_ICON = '<svg class="shi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>';
+function shareItem(i) {
+  const link = /^[\w-]{1,60}$/.test(i.art) ? BOT_LINK + '/him_opt?startapp=p_' + i.art : BOT_LINK;
+  openLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(i.name + ', ' + money(i.price) + ' · HIM OPT'));
+}
+function openShared() {
+  const p = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get('tgWebAppStartParam') || '';
+  const i = p.startsWith('p_') && items.find(x => x.art === p.slice(2));
+  if (i) openItem(i);
+}
 function openItem(i) {
   let chosen = null;
+  const seen = recent.filter(a => a !== i.art).map(a => items.find(x => x.art === a)).filter(Boolean).slice(0, 10);
+  recent = [i.art, ...recent.filter(a => a !== i.art)].slice(0, 20);
+  try { localStorage.setItem('recent', JSON.stringify(recent)); } catch (e) {}
   const has = t => i.tags.includes(t);
   const tags = i.tags.filter(t => !HIDE.includes(t)).map(t =>
     t === 'новинка' || t === 'new' ? '<span class="badge new">✨ НОВИНКА</span>' :
@@ -544,7 +599,8 @@ function openItem(i) {
     '<span class="badge plain">' + label(t, cap(t)) + '</span>').join('');
   const price = Number(String(i.price).replace(/\D/g, ''));
   const off = Math.min(bonus ? bonus.bonus : 0, Math.floor(price * 0.2));
-  $('panel').innerHTML = '<button class="close">×</button><div class="gal">' + strip(i) + '</div>' +
+  $('panel').innerHTML = '<div class="phead"><div class="grip"></div><button class="close">×</button></div><div class="gal">' + strip(i) +
+      '<div class="gtools"><button class="gbtn sh" aria-label="Поделиться">' + SHARE_ICON + '</button><button class="gbtn fv" aria-label="В избранное"></button></div></div>' +
     '<div class="pbrand">' + esc(i.brand) + '</div><h3 class="pname">' + esc(i.name) + '</h3>' +
     (tags ? '<div class="ptags">' + tags + '</div>' : '') +
     '<div class="pprice">' + money(i.price) + ' <small>за пару</small></div>' +
@@ -559,7 +615,12 @@ function openItem(i) {
       '<button id="pb">' + (off > 0 ? 'Списать ' + off : 'Получить') + '</button></div>' +
     '<button class="btn big out" id="nosize">Нет нужного размера — спросить</button>' +
     '<button class="btn big bell" id="notify">🔔 Уведомить о поступлении размера</button>' +
-    '<div class="bar"><button class="btn big dark" id="ask">Написать</button></div>';
+    row('Другие расцветки и похожие', similar(i)) + row('Вы недавно смотрели', seen) +
+    '<details class="stable how"><summary>Как заказать и вернуть</summary><div>1. Выберите модель и размер, нажмите «Заказать».<br>2. Мы подтвердим наличие и обсудим оплату в чате.<br>3. Доставка из Бишкека или самовывоз: Дордой Европа, 1 ряд, 25 павильон.<br>4. Возврат и обмен: условия уточните в чате до оплаты.</div></details>' +
+    '<div class="two acts"><button class="btn out favb"></button><button class="btn out sh">' + SHARE_ICON + ' Поделиться</button></div>' +
+    '<div class="bar"><div class="two"><button class="btn dark" id="cart"></button><button class="btn out bold" id="ask">⚡ Заказать</button></div>' +
+    '<button class="btn mgr" id="mgr">💬 Написать менеджеру</button></div>';
+  $('panel').querySelectorAll('.rcard').forEach(c => c.onclick = () => openItem(items.find(x => x.art === c.dataset.art)));
   $('sheet').classList.add('open');
   $('panel').scrollTop = 0;
   wire($('panel').querySelector('.gal'));
@@ -570,13 +631,46 @@ function openItem(i) {
     els.forEach(x => x.classList.toggle('on', x.dataset.s === chosen));
   });
   const about = () => i.name + ', арт. ' + i.art;
+  const paint = () => {
+    const on = fav.includes(i.art);
+    const g = $('panel').querySelector('.fv'), b = $('panel').querySelector('.favb');
+    g.textContent = on ? '♥' : '♡'; g.classList.toggle('on', on);
+    b.textContent = on ? '♥ В избранном' : '♡ В избранное'; b.classList.toggle('on', on);
+  };
+  paint();
+  const like = e => {
+    const btn = e.currentTarget;
+    fav = flip(fav, i.art);
+    try { localStorage.setItem('fav', JSON.stringify(fav)); } catch (err) {}
+    paint();
+    btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+    if (fav.includes(i.art)) { fly(btn); if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); }
+    render();
+  };
+  $('panel').querySelector('.fv').onclick = like;
+  $('panel').querySelector('.favb').onclick = like;
+  $('panel').querySelectorAll('.sh').forEach(b => b.onclick = () => shareItem(i));
   $('pb').onclick = () => {
     if (off > 0) write('Здравствуйте! Хочу списать ' + off + ' бонусов на ' + about() + (chosen ? ', размер ' + chosen : '') + '. Мой код: ' + bonus.id);
     else { $('sheet').classList.remove('open'); goTab('profile'); }
   };
   $('nosize').onclick = () => write('Здравствуйте! Нет нужного размера: ' + about() + '. Есть ли другие размеры?' + (bonus ? ' Мой код: ' + bonus.id : ''));
   $('notify').onclick = () => openNotify(i);
-  $('ask').onclick = () => { addOrder(i, chosen); write(askText({name:i.name, art:i.art, size:chosen})); };
+  $('ask').onclick = () => { addOrder(i, chosen); write('Здравствуйте! Хочу заказать ' + about() + (chosen ? ', размер ' + chosen : '') + (bonus ? '. Мой код: ' + bonus.id : '')); };
+  $('mgr').onclick = () => write('Здравствуйте! Вопрос по модели ' + about() + (bonus ? '. Мой код: ' + bonus.id : ''));
+  let cart = [];
+  try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) {}
+  const paintCart = () => { $('cart').textContent = cart.some(c => c.art === i.art) ? '✓ В корзине' : '🛍 В корзину'; };
+  paintCart();
+  $('cart').onclick = () => {
+    const had = cart.some(c => c.art === i.art);
+    cart = cart.filter(c => c.art !== i.art);
+    if (!had) cart.push({art:i.art, size:chosen});
+    try { localStorage.setItem('cart', JSON.stringify(cart)); } catch (e) {}
+    paintCart();
+    $('cart').classList.remove('pop'); void $('cart').offsetWidth; $('cart').classList.add('pop');
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+  };
 }
 
 function openNotify(i) {
