@@ -350,6 +350,16 @@ body{background:#eeeff1}
 #q{outline:0;padding-left:38px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 12px 50%/18px;transition:box-shadow .3s,border-color .3s}
 #q:focus{border-color:#ffd97a;box-shadow:0 0 0 3px #fff,0 0 14px 5px rgba(255,196,64,.55),0 0 34px 10px rgba(255,214,120,.45);animation:lamp .7s ease}
 @keyframes lamp{0%{box-shadow:none}25%{box-shadow:0 0 0 3px #fff,0 0 20px 9px rgba(255,196,64,.8),0 0 46px 16px rgba(255,214,120,.6)}45%{box-shadow:0 0 0 1px #fff,0 0 6px 1px rgba(255,196,64,.25)}70%{box-shadow:0 0 0 3px #fff,0 0 18px 7px rgba(255,196,64,.7),0 0 40px 13px rgba(255,214,120,.55)}}
+.sort{-webkit-appearance:none;appearance:none;flex:none;max-width:100%;border:1.5px solid #000;border-radius:999px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E") no-repeat right 11px center/11px;color:#000;font:inherit;font-size:13px;font-weight:800;padding:8px 30px 8px 14px;cursor:pointer;outline:0}
+.sort:focus-visible{box-shadow:0 0 0 3px rgba(0,0,0,.18)}
+.sort option{font-weight:500}
+:root{--line:#d3d5da;--creamline:#1d1d1f}
+body{background:#fff}
+.chip,.sort,.terms,.bag,.fbtn,#q,.size,.round{border:1.5px solid #1d1d1f}
+.chip.on{border-color:var(--accent)}
+.chip.more{border:1.5px dashed #777}
+.panel .size.on{border-color:var(--accent)}
+.card,.order,.nopromo{border-color:#c4c7cd}
 </style>
 </head>
 <body>
@@ -397,6 +407,8 @@ const HIDE = ['новый год'];
 
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
+// цвет шапки и краёв Telegram такой же, как фон приложения
+['setHeaderColor','setBackgroundColor','setBottomBarColor'].forEach(m => { try { tg[m]('#ffffff'); } catch (e) {} });
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -404,7 +416,9 @@ let items = [], fav = [], sizesOpen = false, bonus = null;
 try { fav = JSON.parse(localStorage.getItem('fav') || '[]'); } catch (e) {}
 let orders = [];
 try { orders = JSON.parse(localStorage.getItem('orders') || '[]'); } catch (e) {}
-const state = {tab:'catalog', cat:'Все', tags:[], brands:[], sizes:[], q:''};
+const SORTS = [['','По порядку'],['cheap','Дешевле'],['dear','Дороже'],['new','Новинки'],['sale','🔥 Распродажа']];
+const SALE = ['распродажа','скидка','sale'];
+const state = {sort:'', tab:'catalog', cat:'Все', tags:[], brands:[], sizes:[], q:''};
 
 function parseCSV(text) {
   const rows = []; let row = [], cur = '', inq = false;
@@ -465,6 +479,16 @@ const flip = (list, v) => list.includes(v) ? list.filter(x => x !== v) : [...lis
 const setCat = c => { state.cat = (c === 'Все' || state.cat === c) ? 'Все' : c; };
 
 function filtered() {
+  const list = matched();
+  if (state.tab === 'fav' || !state.sort) return list;
+  const price = i => Number(String(i.price).replace(/\D/g, '')) || 0;
+  const isNew = i => i.tags.includes('новинка') || i.tags.includes('new') ? 1 : 0;
+  if (state.sort === 'cheap') return list.sort((a, b) => price(a) - price(b));
+  if (state.sort === 'dear') return list.sort((a, b) => price(b) - price(a));
+  if (state.sort === 'new') return list.sort((a, b) => isNew(b) - isNew(a));
+  return list.filter(i => i.tags.some(t => SALE.includes(t)));
+}
+function matched() {
   const q = state.q.trim().toLowerCase();
   return items.filter(i => {
     if (state.tab === 'fav') return fav.includes(i.art);
@@ -501,8 +525,14 @@ function drawHeader() {
   drawStrip();
   const q = $('quick'), br = $('brands'), left = br.scrollLeft;
   q.innerHTML = ''; br.innerHTML = '';
+  const sel = document.createElement('select');
+  sel.className = 'sort' + (state.sort ? ' on' : ''); sel.setAttribute('aria-label', 'Сортировка');
+  sel.innerHTML = SORTS.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('');
+  sel.value = state.sort;
+  sel.onchange = () => { state.sort = sel.value; render(); };
+  q.appendChild(sel);
   chip(q, 'Все', state.cat === 'Все' && !state.tags.length, '', () => { state.cat = 'Все'; state.tags = []; render(); });
-  CATS.forEach(c => chip(q, label(c, c), state.cat === c, '', () => { setCat(c); render(); }));
+  CATS.filter(c => c.toLowerCase() !== 'унисекс').forEach(c => chip(q, label(c, c), state.cat === c, '', () => { setCat(c); render(); }));
   tagList().forEach(t => chip(q, label(t, cap(t)), state.tags.includes(t), '', () => { state.tags = flip(state.tags, t); render(); }));
   brandList().forEach(b => chip(br, esc(b) + num(i => i.brand === b), state.brands.includes(b), 'brand', () => { state.brands = flip(state.brands, b); render(); }));
   br.scrollLeft = left;
