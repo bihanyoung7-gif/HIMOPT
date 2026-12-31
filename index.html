@@ -393,6 +393,10 @@ body{background:#fff}
 @keyframes okpop{from{transform:scale(0)}}
 @keyframes okdraw{to{stroke-dashoffset:0}}
 @keyframes okring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.65);opacity:0}}
+.card .arr{display:none}
+.card.wait{opacity:0;transform:translateY(38px) scale(.97)}
+.card.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(38px) scale(.97)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -653,6 +657,35 @@ function render() {
     wire(card.querySelector('.pic'));
     const h = card.querySelector('.heart');
     h.onclick = e => { e.stopPropagation(); toggleFav(i.art, h, card); };
+  });
+  reveal(main, list);
+}
+// карточки плавно поднимаются снизу, когда попадают на экран; уже показанные второй раз не прыгают
+let risen = new Set(), riseKey = '', riseObs = null;
+function reveal(main, list) {
+  if (riseObs) riseObs.disconnect();
+  if (!window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const key = JSON.stringify([state.tab, state.cat, state.tags, state.brands, state.sizes, state.sort]);
+  if (key !== riseKey) { riseKey = key; risen = new Set(); }
+  riseObs = new IntersectionObserver(seen => {
+    seen.filter(x => x.isIntersecting).forEach((x, n) => {
+      const card = x.target;
+      riseObs.unobserve(card);
+      risen.add(card.dataset.art);
+      card.style.animationDelay = Math.min(n, 6) * 80 + 'ms';
+      card.classList.replace('wait', 'rise');
+      card.addEventListener('animationend', function end(e) {
+        if (e.animationName !== 'rise') return;
+        card.removeEventListener('animationend', end);
+        card.classList.remove('rise'); card.style.animationDelay = '';
+      });
+    });
+  }, {rootMargin:'0px 0px -60px 0px', threshold:.05});
+  main.querySelectorAll('.card').forEach((card, k) => {
+    card.dataset.art = list[k].art;
+    if (risen.has(list[k].art)) return;
+    card.classList.add('wait');
+    riseObs.observe(card);
   });
 }
 function openLink(url) { if (tg && tg.initData && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); }
