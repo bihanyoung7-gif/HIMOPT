@@ -48,13 +48,40 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut)}label>input,
 #stage canvas{width:100%;height:100%;display:block;touch-action:none}#stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .tp{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.tp button{flex:none;font-size:14px;min-height:42px}
 .sl{display:grid;grid-template-columns:70px 1fr;align-items:center;font-size:14px;font-weight:700}input[type=range]{padding:0;border:0;min-height:38px;accent-color:var(--acc)}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);border-radius:16px;padding:4px;margin-bottom:12px}#tabs button{background:none}
+.item{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.09);padding:8px;margin-top:10px;font-weight:500;line-height:1.3}
+.item img,.item u{width:64px;height:72px;border-radius:10px;object-fit:cover;background:var(--soft);display:block}
+.item b{display:block;font-weight:900}.item span{display:block;font-size:14px;color:var(--mut);overflow-wrap:anywhere}.item.off{opacity:.55}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+#one{position:fixed;inset:0;background:#fff;z-index:15;overflow:auto;padding:12px 12px calc(110px + env(safe-area-inset-bottom,0px))}#one>div{max-width:696px;margin:auto;display:grid;gap:12px}
+.save{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e3e5e9;padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.save .g2{max-width:696px;margin:auto;grid-template-columns:1fr 2fr}.save p{text-align:center;font-size:14px;font-weight:700;margin-bottom:6px}
+/* анимации: короткие, без мельтешения */
+button,.pick,.item{transition:transform .16s cubic-bezier(.3,1.6,.5,1),background .2s,color .2s,opacity .2s}
+button:active:not(:disabled),.pick:active{transform:scale(.94)}.item:active:not(:disabled){transform:scale(.98)}
+input,textarea{transition:border-color .2s,box-shadow .2s}input:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px #8a273b22}
+.pop{animation:pop .28s ease-out}.new{animation:rise .38s cubic-bezier(.2,.8,.3,1) both}
+#one,#ed{animation:up .3s cubic-bezier(.2,.8,.3,1)}#one.bye,#ed.bye{animation:down .2s ease-in forwards;pointer-events:none}
+#mlist.in>*{animation:rise .34s cubic-bezier(.2,.8,.3,1) backwards}#mlist.in>:nth-child(2){animation-delay:.04s}#mlist.in>:nth-child(3){animation-delay:.08s}#mlist.in>:nth-child(4){animation-delay:.12s}#mlist.in>:nth-child(n+5){animation-delay:.16s}
+.err{animation:shake .3s}
+.work{position:relative;overflow:hidden;opacity:.85!important}.work:after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff59 50%,transparent 70%);animation:run 1.2s linear infinite}
+#yes{position:fixed;left:50%;top:42%;width:96px;height:96px;margin:-48px;z-index:30;pointer-events:none;background:var(--ok);border-radius:50%;animation:yes 1.1s ease both}
+#yes path{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:line .3s .18s ease-out forwards}
+@keyframes pop{40%{transform:scale(1.14)}}@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+@keyframes up{from{transform:translateY(100%)}}@keyframes down{to{transform:translateY(100%)}}
+@keyframes shake{25%{transform:translateX(-5px)}60%{transform:translateX(4px)}}@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes yes{0%{transform:scale(0)}22%{transform:scale(1.1)}32%,75%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:0}}@keyframes line{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){*,:after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
+.mine{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mine button{min-height:38px;border-radius:19px;padding:0 12px;font-size:15px;background:#fff!important;box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--acc)}.mine button.all{background:none!important;box-shadow:none;color:var(--bad);font-size:14px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<h1>Новые товары</h1>
+<h1 id="title">Новые товары</h1>
 <p class="mut" id="hello">Проверяю доступ…</p>
+<div id="tabs" hidden></div>
+<div id="mine" hidden><input id="find" placeholder="Найти: название, бренд или артикул" autocomplete="off"><p class="st" id="msay" style="margin-top:8px"></p><div id="mlist"></div></div>
 <div id="app" hidden>
   <label class="pick big"><span>Выбрать фото и видео</span><input id="many" type="file" accept="image/*,video/*" multiple></label>
   <div class="per" id="per"></div>
@@ -64,6 +91,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut)}label>input,
 </div>
 </main>
 <div class="bar" id="bar" hidden><div><p id="say" role="status"></p><button id="go">Добавить в каталог</button></div></div>
+<div id="one" hidden></div>
 <div id="ed" hidden><div class="w">
   <div class="tp" id="tp"></div>
   <div id="stage"><canvas id="cv" width="800" height="900"></canvas><svg viewBox="0 0 800 900" id="over" aria-hidden="true"></svg></div>
@@ -112,6 +140,19 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button,.pick,summary');
   if (b && b.id !== 'go') snd(b.closest('.chips') ? 'size' : 'tap');
 }, true);
+
+// зелёная галочка на секунду
+function yes() {
+  document.querySelectorAll('#yes').forEach(x => x.remove());
+  const d = el('div', {id:'yes', innerHTML:'<svg viewBox="0 0 96 96"><path d="M30 50l13 13 24-28"/></svg>'});
+  document.body.append(d); setTimeout(() => d.remove(), 1150);
+}
+// окно уезжает вниз и только потом прячется
+function slideOut(id) {
+  const d = $(id); d.classList.add('bye');
+  setTimeout(() => { if (d.classList.contains('bye')) { d.hidden = true; d.classList.remove('bye'); } }, 200);
+}
+const slideIn = id => { $(id).classList.remove('bye'); $(id).hidden = false; };
 
 async function call(path, opts) {
   let res;
@@ -203,27 +244,35 @@ function fields(o, isCommon) {
   };
   const seg = (list, get, set) => {
     const w = el('div', {className:'chips'});
-    const paint = () => w.replaceChildren(...list.map(([v, t]) => { const b = el('button', {type:'button', textContent:t, className:get(v) ? 'on' : ''}); b.onclick = () => { set(v); paint(); }; return b; }));
+    const paint = hit => w.replaceChildren(...list.map(([v, t]) => { const b = el('button', {type:'button', textContent:t, className:(get(v) ? 'on' : '') + (hit === v ? ' pop' : '')}); b.onclick = () => { set(v); paint(v); }; return b; }));
     paint(); return w;
   };
   box.append(inp('name', 'Название' + (isCommon ? '' : ' *'), {placeholder:'Ботинки зимние'}));
   const brand = inp('brand', 'Бренд', {placeholder:'MOLKA'}); brand.querySelector('input').setAttribute('list', 'brands');
-  if (isCommon) box.append(brand); else box.append(el('div', {className:'g2'}, brand, inp('art', 'Артикул *')));
+  if (isCommon) box.append(brand); else if (o.edit) box.append(brand); else box.append(el('div', {className:'g2'}, brand, inp('art', 'Артикул *')));
   box.append(seg(CATS, v => o.cat === v, v => { o.cat = o.cat === v ? '' : v; }));
   box.append(el('div', {className:'g3'}, inp('price', 'Цена' + (isCommon ? '' : ' *'), {inputMode:'numeric', placeholder:'5200'}), inp('rowPrice', 'Пара в ряду', {inputMode:'numeric', placeholder:'4700'}), inp('rowQty', 'Пар в ряду', {inputMode:'numeric', placeholder:'6'})));
   // размеры: нажал раз — одна пара, два — две
-  const line = inp('sizes', 'Размеры в наличии. Нажали дважды: две пары', {placeholder:'36 37 37 38'}), chips = el('div', {className:'chips'}), li = line.querySelector('input');
-  const paintSizes = () => {
+  const line = inp('sizes', 'Размеры в наличии. Нажали дважды: две пары', {placeholder:'36 37 37 38'}), chips = el('div', {className:'chips'}), picked = el('div', {className:'mine'}), li = line.querySelector('input');
+  const paintSizes = hit => {
     const have = words(o.sizes), list = shoes ? SIZES : CLOTHES;
     chips.replaceChildren(...list.map(v => {
-      const n = have.filter(x => x === v).length, b = el('button', {type:'button', textContent:v, className:n ? 'on' : ''});
+      const n = have.filter(x => x === v).length, b = el('button', {type:'button', textContent:v, className:(n ? 'on' : '') + (hit === v ? ' pop' : '')});
       if (n > 1) b.append(el('em', {textContent:'×' + n}));
-      b.onclick = () => { const all = words(o.sizes).filter(x => x !== v), m = n >= 5 ? 0 : n + 1; for (let k = 0; k < m; k++) all.push(v); const order = x => { const p = list.indexOf(x); return p < 0 ? 99 : p; }; o.sizes = li.value = all.sort((a, c) => order(a) - order(c)).join(' '); paintSizes(); };
+      b.onclick = () => { const all = words(o.sizes).filter(x => x !== v), m = n >= 5 ? 0 : n + 1; for (let k = 0; k < m; k++) all.push(v); const order = x => { const p = list.indexOf(x); return p < 0 ? 99 : p; }; o.sizes = li.value = all.sort((a, c) => order(a) - order(c)).join(' '); paintSizes(v); };
       return b;
-    }), (() => { const b = el('button', {type:'button', textContent:'Стереть'}); b.onclick = () => { o.sizes = li.value = ''; paintSizes(); }; return b; })());
+    }));
+    // выбранные размеры: нажал — убрал именно эту пару
+    picked.replaceChildren(...have.map((v, i) => {
+      const b = el('button', {type:'button', textContent:v + ' ✕', ariaLabel:'Убрать размер ' + v});
+      b.onclick = () => { o.sizes = li.value = have.filter((x, k) => k !== i).join(' '); paintSizes(); };
+      return b;
+    }));
+    if (have.length) { const b = el('button', {type:'button', className:'all', textContent:'Стереть все'}); b.onclick = () => { o.sizes = li.value = ''; paintSizes(); }; picked.append(b); }
+    picked.hidden = !have.length;
   };
-  li.addEventListener('input', paintSizes); paintSizes();
-  box.append(line, chips);
+  li.addEventListener('input', () => paintSizes()); paintSizes();
+  box.append(line, picked, chips);
   const tags = () => o.tags.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
   const ti = inp('tags', 'Теги через запятую');
   box.append(seg(TAGS.map(t => [t, t]), v => tags().includes(v), v => { const t = tags(); o.tags = (t.includes(v) ? t.filter(x => x !== v) : [...t, v]).join(', '); ti.querySelector('input').value = o.tags; }), ti);
@@ -243,14 +292,26 @@ function drawCommon() {
   $('cin').replaceChildren(kind, fields(common, true), b);
 }
 function thumb(g, p, n) {
+  if (p.old && !p.small) { // фото, которое уже в каталоге
+    const im = el('img', {src:look(p.url), alt:'', referrerPolicy:'no-referrer'}), b = el('button', {type:'button', className:'th', ariaLabel:'Фото ' + (n + 1) + ', поправить'}, im);
+    if (!n) b.append(el('i', {textContent:'главное'}));
+    b.onclick = async () => {
+      if (busy) return; busy = true; let ok = true;
+      try { const r = await fetch(look(p.url)); if (!r.ok) throw 0; const f = await r.blob(), np = await newPhoto(f); p.file = np.file; p.small = np.small; p.stub = false; } catch (e) { ok = false; }
+      busy = false;
+      if (ok) openEditor(g, p); else { p.small = el('canvas', {width:80, height:90}); p.small.getContext('2d').fillRect(0, 0, 80, 90); p.stub = true; openEditor(g, p); }
+    };
+    return b;
+  }
   const c = el('canvas', {width:240, height:270}), b = el('button', {type:'button', className:'th', ariaLabel:'Фото ' + (n + 1) + ', поправить'}, c);
   draw(c, p, p.small); if (!n) b.append(el('i', {textContent:'главное'}));
   b.onclick = () => { if (!busy) openEditor(g, p); };
   return b;
 }
+const shown = new WeakSet();
 function card(g) {
-  const box = el('section', {className:'box'}), st = el('p', {className:'st ' + (g.state === 'ok' ? 'ok' : g.state === 'bad' ? 'bad' : ''), textContent:g.text});
-  g.st = st; g.box = box;
+  const box = el('section', {className:'box' + (shown.has(g) ? '' : ' new')}), st = el('p', {className:'st ' + (g.state === 'ok' ? 'ok' : g.state === 'bad' ? 'bad' : ''), textContent:g.text});
+  g.st = st; g.box = box; shown.add(g);
   const title = el('h2', {textContent:'Товар ' + (goods.filter(x => x.state !== 'ok').indexOf(g) + 1)});
   if (g.state === 'ok') { box.append(el('div', {className:'top'}, el('h2', {textContent:g.name + ' · ' + g.art})), st); return box; }
   const del = el('button', {type:'button', className:'x', textContent:'Убрать'}); del.onclick = () => { if (busy) return; goods = goods.filter(x => x !== g); drawList(); };
@@ -273,7 +334,7 @@ function drawList() {
   // уже добавленные лежат внизу короткими строками
   if (done.length) $('list').append(el('h2', {textContent:'Добавлено: ' + done.length, style:'margin-top:26px'}), ...done.slice().reverse().map(card));
   const n = goods.filter(g => g.state !== 'ok').length;
-  $('go').textContent = n ? 'Добавить в каталог: ' + n : 'Добавить в каталог'; $('go').disabled = !n || busy;
+  $('go').textContent = n ? 'Добавить в каталог: ' + n : 'Добавить в каталог'; $('go').disabled = !n || busy; $('go').classList.toggle('work', busy);
   if (tg) try { n ? tg.enableClosingConfirmation() : tg.disableClosingConfirmation(); } catch (e) {}
   window.scrollTo(0, y);
 }
@@ -306,7 +367,7 @@ function check(g) {
   return text.join(', ');
 }
 const mark = (g, state, text) => { g.state = state; g.text = text; if (g.st) { g.st.textContent = text; g.st.className = 'st ' + state; } };
-async function saveGood(g) {
+async function upload(g) {
   const art = g.art.trim(), id = () => Math.random().toString(36).slice(2, 8);
   for (const [n, p] of g.photos.entries()) {
     if (p.url) continue;
@@ -322,8 +383,12 @@ async function saveGood(g) {
     const t = /quicktime/.test(g.video.type) || /\.mov$/i.test(g.video.name) ? 'mov' : /webm/.test(g.video.type) ? 'webm' : 'mp4';
     g.videoUrl = (await call('/admin/file/' + art + '-' + id() + '.' + t, {method:'PUT', body:g.video, headers:{'Content-Type':'application/octet-stream'}})).url;
   }
+}
+const num = v => String(v).replace(/\D/g, '');
+async function saveGood(g) {
+  await upload(g);
+  const art = g.art.trim();
   mark(g, '', 'Записываю в таблицу…');
-  const num = v => String(v).replace(/\D/g, '');
   await call('/admin/add', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({product:{art, name:g.name.trim(), brand:g.brand.trim(), cat:g.cat, price:num(g.price), rowPrice:num(g.rowPrice), rowQty:num(g.rowQty),
     sizes:words(g.sizes).join(' '), photos:g.photos.map(p => p.url).join(' '), tags:g.tags.trim(), stock:'да', video:g.videoUrl, about:g.about.trim()}})});
   arts.add(art.toLowerCase());
@@ -334,7 +399,7 @@ $('go').onclick = async () => {
   let wrong = 0, firstBad = null;
   live.forEach(g => { const t = check(g); if (t) { wrong++; firstBad = firstBad || g; mark(g, 'bad', 'Проверьте: ' + t); } else mark(g, '', ''); });
   if (wrong) { snd('bad'); say('Не заполнено товаров: ' + wrong + '. Они отмечены красным.', true); firstBad.box.scrollIntoView({behavior:'smooth', block:'start'}); return; }
-  snd('tap'); busy = true; $('go').disabled = true; let done = 0, fail = '';
+  snd('tap'); busy = true; $('go').disabled = true; $('go').classList.add('work'); let done = 0, fail = '';
   for (const g of live) {
     say('Сохраняю ' + (done + 1) + ' из ' + live.length + '. Не закрывайте окно.');
     try { await saveGood(g); mark(g, 'ok', '✓ В таблице. В каталоге появится через несколько минут.'); g.photos = []; g.video = null; done++; }
@@ -344,7 +409,7 @@ $('go').onclick = async () => {
   if (!fail) { Object.assign(common, BLANK); $('common').open = true; }
   busy = false; drawCommon(); drawList();
   if (!fail) window.scrollTo({top:0, behavior:'smooth'});
-  snd(fail ? 'bad' : 'done');
+  snd(fail ? 'bad' : 'done'); if (!fail) yes();
   say(fail ? 'Добавлено ' + done + ' из ' + live.length + '. ' + fail : '✓ Добавлено товаров: ' + done + '. Можно вписывать следующий.', !!fail);
   if (!fail) $('say').style.color = 'var(--ok)';
   if (!fail && tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
@@ -372,12 +437,17 @@ function guide() {
 }
 let raf = 0; const paintEd = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (E) draw($('cv'), E.p, E.img); }); };
 async function openEditor(g, p) {
-  E = {g, p, img:p.small}; $('ed').hidden = false; document.body.style.overflow = 'hidden'; guide();
+  E = {g, p, img:p.small}; slideIn('ed'); document.body.style.overflow = 'hidden'; guide();
   $('zoom').value = p.s * 100; $('rot').value = p.r; $('lit').value = p.l; paintEd();
   try { const img = await decode(p.file, 1400); if (E && E.p === p) { E.img = img; paintEd(); } } catch (e) {}
 }
-const touch = () => { E.p.url = ''; paintEd(); };
-function closeEditor() { E = null; $('ed').hidden = true; document.body.style.overflow = ''; drawList(); }
+const touch = () => { if (!E.p.stub) { E.p.url = ''; E.p.old = false; } paintEd(); };
+function closeEditor() {
+  const {g, p} = E; if (p.old) p.small = null; // ничего не меняли: фото остаётся прежним
+  E = null; slideOut('ed');
+  if (g.edit) { drawOne(); return; }
+  document.body.style.overflow = ''; drawList();
+}
 $('zoom').oninput = e => { E.p.s = e.target.value / 100; touch(); };
 $('rot').oninput = e => { E.p.r = +e.target.value; touch(); };
 $('lit').oninput = e => { E.p.l = +e.target.value; touch(); };
@@ -398,15 +468,105 @@ cv.onpointermove = e => {
 cv.onpointerup = cv.onpointercancel = e => pt.delete(e.pointerId);
 cv.addEventListener('wheel', e => { e.preventDefault(); if (E) zoomTo(E.p.s * Math.exp(-e.deltaY / 900)); }, {passive:false});
 
+/* ---------- мои товары: правка ---------- */
+let mine = null, one = null, tab = 'new';
+const look = u => /^https?:/i.test(u) ? ((u.includes('drive.google') && (u.match(/\/d\/([^/?]+)/) || u.match(/[?&]id=([^&]+)/))) ? 'https://lh3.googleusercontent.com/d/' + (u.match(/\/d\/([^/?]+)/) || u.match(/[?&]id=([^&]+)/))[1] + '=w900' : u) : '/' + u;
+const catName = v => /^муж/i.test(v) ? 'мужской' : /^жен/i.test(v) ? 'женский' : /^уни/i.test(v) ? 'унисекс' : v;
+const isOff = o => /^(нет|no|0)$/i.test(o.stock);
+const som = v => { const n = num(v); return n ? Number(n).toLocaleString('ru-RU') + ' сом' : 'нет цены'; };
+function useList(d) {
+  mine = d.goods || null; arts = new Set(d.arts.map(a => a.toLowerCase()));
+  $('brands').replaceChildren(...d.brands.map(b => el('option', {value:b})));
+  $('hello').textContent = 'Сейчас в таблице товаров: ' + d.arts.length;
+}
+const loadList = () => call('/admin/list', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}).then(useList);
+const tell = (t, bad) => { $('msay').textContent = t; $('msay').className = 'st ' + (bad ? 'bad' : 'ok'); };
+function drawTabs() {
+  $('tabs').replaceChildren(...[['new', 'Добавить'], ['mine', 'Мои товары']].map(([v, t]) => {
+    const b = el('button', {type:'button', textContent:t, className:tab === v ? 'on' : ''});
+    b.onclick = async () => {
+      if (busy || tab === v) return;
+      tab = v; drawTabs(); window.scrollTo(0, 0);
+      if (v === 'mine') { tell(''); $('mlist').className = 'in'; drawMine(); try { await loadList(); $('mlist').className = ''; drawMine(); } catch (e) { tell(e.message, true); } }
+    };
+    return b;
+  }));
+  $('title').textContent = tab === 'new' ? 'Новые товары' : 'Мои товары';
+  $('app').hidden = $('bar').hidden = tab !== 'new'; $('mine').hidden = tab !== 'mine';
+}
+function drawMine() {
+  if (!mine) { $('mlist').replaceChildren(el('p', {className:'mut', textContent:'В таблице старый скрипт. Обновите его и развёртывание, и товары появятся здесь.'})); return; }
+  const q = $('find').value.trim().toLowerCase();
+  const list = mine.filter(o => (o.name + ' ' + o.art + ' ' + o.brand).toLowerCase().includes(q)).reverse(); // новые сверху
+  $('mlist').replaceChildren(...list.map(o => {
+    const ph = o.photos.split(/[\s,;]+/).filter(p => p && !/\.(mp4|m4v|mov|webm)$/i.test(p))[0];
+    const b = el('button', {type:'button', className:'item' + (isOff(o) ? ' off' : '')}, ph ? el('img', {src:look(ph), alt:'', loading:'lazy', referrerPolicy:'no-referrer'}) : el('u'),
+      el('div', {}, el('b', {textContent:o.name || 'Без названия'}), el('span', {textContent:[o.art, o.brand, som(o.price)].filter(Boolean).join(' · ')}), el('span', {textContent:isOff(o) ? 'Скрыт из каталога' : o.sizes ? 'Размеры: ' + o.sizes : 'Размеров нет'})));
+    b.onclick = () => openOne(o);
+    return b;
+  }));
+  if (!list.length) $('mlist').append(el('p', {className:'mut', textContent:'Ничего не нашлось.', style:'margin-top:14px'}));
+}
+$('find').oninput = drawMine;
+const clean = o => ({name:o.name.trim(), brand:o.brand.trim(), cat:o.cat, price:num(o.price), rowPrice:num(o.rowPrice), rowQty:num(o.rowQty), sizes:words(o.sizes).join(' '), tags:o.tags.trim(), about:o.about.trim(), stock:o.stock,
+  photos:o.photos.map(p => p.url || 'новое').join(' '), video:o.video ? 'новое' : o.videoUrl});
+function openOne(o) {
+  const files = o.photos.split(/[\s,;]+/).filter(Boolean);
+  one = {...o, edit:true, raw:o, cat:catName(o.cat), stock:isOff(o) ? 'нет' : 'да', photos:files.map(u => ({url:u, old:true, x:0, y:0, s:1, r:0, f:1, l:0})), video:null, videoUrl:o.video, state:'', text:''};
+  one.before = clean(one);
+  document.body.style.overflow = 'hidden'; slideIn('one'); drawOne(); $('one').scrollTop = 0;
+}
+function closeOne() { one = null; slideOut('one'); document.body.style.overflow = ''; if (tg) try { goods.some(g => g.state !== 'ok') ? tg.enableClosingConfirmation() : tg.disableClosingConfirmation(); } catch (e) {} }
+function drawOne() {
+  const g = one, y = $('one').scrollTop, box = el('div');
+  const st = el('p', {className:'st ' + (g.state || ''), textContent:g.text}); g.st = st; g.box = box;
+  const pick = (cls, text, accept) => {
+    const l = el('label', {className:'pick add' + cls}, text, el('input', {type:'file', accept, multiple:true}));
+    l.lastChild.onchange = async e => { const f = [...e.target.files]; if (busy || !f.length) return; busy = true; mark(g, '', 'Открываю файлы…'); await takeFiles(f, p => g.photos.push(p), v => setVideo(g, v)); busy = false; mark(g, $('say').textContent ? 'bad' : '', $('say').textContent); say(''); drawOne(); };
+    return l;
+  };
+  const hasVideo = g.video || g.videoUrl;
+  const vids = el('div', {className:'g2'}); 
+  if (hasVideo) { const d = el('button', {type:'button', textContent:'Убрать видео', style:'color:var(--bad)'}); d.onclick = () => { g.video = null; g.videoUrl = ''; drawOne(); }; vids.append(el('p', {className:'mut', textContent:g.video ? 'Новое видео выбрано' : 'Видео есть', style:'align-self:center'}), d); }
+  const stock = el('div', {className:'g2'}, ...[['да', 'В каталоге'], ['нет', 'Скрыт']].map(([v, t]) => { const b = el('button', {type:'button', textContent:t, className:g.stock === v ? 'on' : ''}); b.onclick = () => { g.stock = v; g.stockSet = true; drawOne(); }; return b; }));
+  const back = el('button', {type:'button', textContent:'Назад'}), ok = el('button', {type:'button', className:'on', textContent:'Сохранить'});
+  back.onclick = () => { if (!busy) closeOne(); };
+  ok.id = 'go2'; ok.onclick = saveOne;
+  box.append(el('div', {className:'top'}, el('h1', {textContent:g.raw.name || g.art}), el('span', {className:'mut', textContent:g.art})), stock,
+    el('div', {className:'ph'}, ...g.photos.map((p, n) => thumb(g, p, n)), pick('', '+ фото', 'image/*,video/*'), pick(hasVideo ? ' on' : '', hasVideo ? 'заменить видео' : '+ видео', 'image/*,video/*')), vids, fields(g),
+    el('div', {className:'save'}, st, el('div', {className:'g2'}, back, ok)));
+  $('one').replaceChildren(box); $('one').scrollTop = y;
+}
+async function saveOne() {
+  const g = one; if (busy) return;
+  const now = clean(g), was = g.before;
+  if (!now.name || !now.price) { mark(g, 'bad', now.name ? 'Впишите цену' : 'Впишите название'); snd('bad'); return; }
+  // размеры снова появились у скрытого товара — возвращаем его в каталог
+  if (!was.sizes && now.sizes && now.stock === 'нет' && !g.stockSet) { g.stock = now.stock = 'да'; }
+  const keys = Object.keys(now).filter(k => now[k] !== was[k]);
+  if (!keys.length) { mark(g, '', 'Вы ничего не поменяли.'); return; }
+  busy = true; $('go2').disabled = true; $('go2').classList.add('work');
+  try {
+    if (keys.includes('photos') || keys.includes('video')) await upload(g);
+    mark(g, '', 'Записываю в таблицу…');
+    const set = {}, old = {};
+    keys.forEach(k => { set[k] = k === 'photos' ? g.photos.map(p => p.url).join(' ') : k === 'video' ? g.videoUrl : now[k]; old[k] = g.raw[k]; });
+    const r = await call('/admin/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({art:g.art, set, was:old})});
+    if (!r.row) throw new Error('Не сохранилось: в Cloudflare стоит старый код бота. Обновите его.');
+    Object.assign(g.raw, set);
+    const back = words(now.sizes).filter((v, i, a) => a.indexOf(v) === i && !words(was.sizes).includes(v));
+    busy = false; closeOne(); drawMine(); snd('done'); yes();
+    tell('✓ ' + now.name + ': сохранено. В каталоге обновится через несколько минут.' + (back.length ? ' Если размер ждали клиенты, отправьте боту: ' + back.map(v => '/prishel ' + g.art + ' ' + v).join(', ') : ''));
+    window.scrollTo({top:0, behavior:'smooth'});
+  } catch (e) { busy = false; $('go2').disabled = false; $('go2').classList.remove('work'); mark(g, 'bad', e.message.replace(/^Error: /, '')); snd('bad'); }
+}
+
 /* ---------- запуск ---------- */
 (async () => {
   if (!INIT) { $('hello').textContent = 'Откройте админку из своего бота: напишите ему /admin.'; return; }
   try {
-    const d = await call('/admin/list', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
-    arts = new Set(d.arts.map(a => a.toLowerCase()));
-    $('brands').replaceChildren(...d.brands.map(b => el('option', {value:b})));
-    $('hello').textContent = 'Сейчас в таблице товаров: ' + d.arts.length;
-    $('app').hidden = $('bar').hidden = false; drawPer(); drawCommon(); drawList();
+    await loadList();
+    $('tabs').hidden = false; drawTabs(); drawPer(); drawCommon(); drawList();
   } catch (e) { $('hello').textContent = e.message; }
 })();
 </script>
