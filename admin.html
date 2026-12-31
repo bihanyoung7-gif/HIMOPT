@@ -56,9 +56,9 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut)}label>input,
 <h1>Новые товары</h1>
 <p class="mut" id="hello">Проверяю доступ…</p>
 <div id="app" hidden>
-  <label class="pick big"><span>Выбрать фото</span><input id="many" type="file" accept="image/*" multiple></label>
+  <label class="pick big"><span>Выбрать фото и видео</span><input id="many" type="file" accept="image/*,video/*" multiple></label>
   <div class="per" id="per"></div>
-  <p class="mut" style="margin-top:8px">Выберите сразу все фото подряд: сначала все снимки первой пары, потом второй. Они сами разложатся по товарам.</p>
+  <p class="mut" style="margin-top:8px">Выберите сразу все фото подряд: сначала все снимки первой пары, потом второй. Они сами разложатся по товарам. Видео попадёт к той паре, после фото которой оно идёт.</p>
   <details class="box" id="common" open><summary>Общее для всех</summary><div class="in" id="cin"></div></details>
   <div id="list"></div>
 </div>
@@ -88,8 +88,30 @@ const TAGS = ['новинка','хит','кожа','зима','классика'
 const W = 800, H = 900;
 
 let goods = [], arts = new Set(), per = 3, busy = false, shoes = true;
-const common = {name:'', brand:'', cat:'', price:'', rowPrice:'', rowQty:'', sizes:'', tags:'новинка', about:''};
+const common = {name:'', brand:'', cat:'', price:'', rowPrice:'', rowQty:'', sizes:'', tags:'', about:''};
+const BLANK = {...common};
 const words = s => String(s).split(/[\s,;]+/).filter(Boolean);
+
+// тихие короткие звуки; кнопка «Звуки» в профиле каталога выключает и эти
+let actx = null;
+const NOTES = {tap:[[440,0,.05,.035]], size:[[587,0,.09,.06]], done:[[587,0,.22,.09],[880,.12,.4,.08]], bad:[[294,0,.22,.09]]};
+function snd(kind) {
+  try {
+    if (localStorage.getItem('sound') === 'off') return;
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const play = () => NOTES[kind].forEach(([freq, at, len, vol]) => {
+      const t = actx.currentTime + at + .005, o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + len + .02);
+    });
+    if (actx.state === 'running') play(); else actx.resume().then(play).catch(() => {});
+  } catch (e) {}
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,.pick,summary');
+  if (b && b.id !== 'go') snd(b.closest('.chips') ? 'size' : 'tap');
+}, true);
 
 async function call(path, opts) {
   let res;
@@ -121,14 +143,44 @@ function draw(cv, p, img) {
   if (p.l) { g.globalCompositeOperation = 'soft-light'; g.globalAlpha = Math.min(1, Math.abs(p.l) / 100); g.fillStyle = p.l > 0 ? '#fff' : '#000'; g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 }
 const newPhoto = async file => ({file, small:await decode(file, 420), x:0, y:0, s:1, r:0, f:1, l:0, url:''});
-async function photosFrom(files, each) {
-  let bad = 0;
+const isVideo = f => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name);
+// фото и видео можно выбирать вместе, какой бы кнопкой их ни добавили
+async function takeFiles(files, onPhoto, onVideo) {
+  let bad = 0, note = '';
   for (const [n, f] of files.entries()) {
-    say('Открываю фото ' + (n + 1) + ' из ' + files.length + '…');
-    try { each(await newPhoto(f), n); } catch (e) { bad++; }
+    say('Открываю файл ' + (n + 1) + ' из ' + files.length + '…');
+    if (isVideo(f)) { try { onVideo(await lightVideo(f)); } catch (e) { note = e.message; } }
+    else try { onPhoto(await newPhoto(f)); } catch (e) { bad++; }
   }
-  say(bad ? 'Не открылось фото: ' + bad + '. Снимайте в формате JPG.' : '');
+  const text = [bad ? 'Не открылось фото: ' + bad + '. Снимайте в формате JPG.' : '', note].filter(Boolean).join(' ');
+  say(text, !!text);
 }
+// тяжёлое видео переснимаем с экрана телефона в меньшем размере, без звука
+async function lightVideo(file) {
+  if (file.size <= 12 * 1024 * 1024) return file;
+  const heavy = () => { if (file.size <= MAX_VIDEO) return file; throw new Error('Видео весит ' + Math.round(file.size / 1048576) + ' МБ, а можно до 25. Сжать не получилось, снимите короче, 10–15 секунд.'); };
+  const type = window.MediaRecorder && ['video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t));
+  if (!type || !HTMLCanvasElement.prototype.captureStream) return heavy();
+  const v = el('video', {muted:true, playsInline:true, preload:'auto', src:URL.createObjectURL(file)});
+  v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none'; document.body.append(v);
+  try {
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 15000); v.load(); });
+    if (v.duration > 60) throw new Error('long');
+    const k = Math.min(1, 720 / Math.min(v.videoWidth, v.videoHeight)), even = x => Math.round(x * k / 2) * 2;
+    const c = el('canvas', {width:even(v.videoWidth), height:even(v.videoHeight)}), g = c.getContext('2d'); g.drawImage(v, 0, 0, c.width, c.height);
+    const parts = [], rec = new MediaRecorder(c.captureStream(30), {mimeType:type, videoBitsPerSecond:2500000});
+    rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+    const stopped = new Promise((ok, no) => { rec.onstop = ok; rec.onerror = no; });
+    let live = true; const loop = () => { if (!live) return; g.drawImage(v, 0, 0, c.width, c.height); say('Сжимаю видео: ' + Math.round(v.currentTime / v.duration * 100) + '%. Не закрывайте окно.'); requestAnimationFrame(loop); };
+    rec.start(1000); await v.play(); loop();
+    await new Promise((ok, no) => { v.onended = ok; v.onerror = no; setTimeout(no, v.duration * 1000 * 3 + 10000); });
+    live = false; rec.stop(); await stopped;
+    const out = new File(parts, 'video.mp4', {type:'video/mp4'});
+    return out.size > 50000 && out.size < file.size && out.size <= MAX_VIDEO ? out : heavy();
+  } catch (e) { return heavy(); }
+  finally { v.pause(); URL.revokeObjectURL(v.src); v.remove(); }
+}
+const setVideo = (g, f) => { g.video = f; g.videoUrl = ''; };
 
 /* ---------- товары ---------- */
 function nextArt() {
@@ -199,27 +251,27 @@ function thumb(g, p, n) {
 function card(g) {
   const box = el('section', {className:'box'}), st = el('p', {className:'st ' + (g.state === 'ok' ? 'ok' : g.state === 'bad' ? 'bad' : ''), textContent:g.text});
   g.st = st; g.box = box;
-  const title = el('h2', {textContent:'Товар ' + (goods.indexOf(g) + 1)});
+  const title = el('h2', {textContent:'Товар ' + (goods.filter(x => x.state !== 'ok').indexOf(g) + 1)});
   if (g.state === 'ok') { box.append(el('div', {className:'top'}, el('h2', {textContent:g.name + ' · ' + g.art})), st); return box; }
   const del = el('button', {type:'button', className:'x', textContent:'Убрать'}); del.onclick = () => { if (busy) return; goods = goods.filter(x => x !== g); drawList(); };
   const copy = el('button', {type:'button', textContent:'Заполнить как у прошлого'});
   const prev = goods[goods.indexOf(g) - 1];
   copy.hidden = !prev; copy.onclick = () => { ['name','brand','cat','price','rowPrice','rowQty','sizes','tags','about'].forEach(k => { g[k] = prev[k]; }); drawList(); };
-  const more = el('label', {className:'pick add'}, '+ фото', el('input', {type:'file', accept:'image/*', multiple:true}));
-  more.lastChild.onchange = async e => { const f = [...e.target.files]; if (busy) return; await photosFrom(f, p => g.photos.push(p)); drawList(); };
+  const more = el('label', {className:'pick add'}, '+ фото', el('input', {type:'file', accept:'image/*,video/*', multiple:true}));
+  const addHere = async e => { const f = [...e.target.files]; if (busy || !f.length) return; busy = true; $('go').disabled = true; await takeFiles(f, p => g.photos.push(p), x => setVideo(g, x)); busy = false; drawList(); };
+  more.lastChild.onchange = addHere;
   const vid = el('label', {className:'pick add' + (g.video ? ' on' : '')}, g.video ? 'Видео ' + (g.video.size / 1048576).toFixed(1) + ' МБ' : '+ видео', el('input', {type:'file', accept:'video/*'}));
-  vid.lastChild.onchange = e => {
-    const f = e.target.files[0]; if (!f || busy) return;
-    if (f.size > MAX_VIDEO) { say('Видео больше 25 МБ. Снимите короче, 10–15 секунд.', true); return; }
-    g.video = f; g.videoUrl = ''; say(/quicktime/.test(f.type) || /\.mov$/i.test(f.name) ? 'Видео с айфона (MOV) может не открыться на Андроиде. Включите в камере «Наиболее совместимые».' : ''); drawList();
-  };
+  vid.lastChild.onchange = addHere;
   box.append(el('div', {className:'top'}, title, del), el('div', {className:'ph'}, ...g.photos.map((p, n) => thumb(g, p, n)), more, vid), copy, fields(g), st);
   return box;
 }
 function drawList() {
   const y = window.scrollY;
-  $('list').replaceChildren(...goods.map(card));
+  const done = goods.filter(g => g.state === 'ok');
+  $('list').replaceChildren(...goods.filter(g => g.state !== 'ok').map(card));
   if (!busy) { const b = el('button', {type:'button', textContent:'+ Добавить ещё один товар', style:'width:100%;margin-top:16px'}); b.onclick = () => { goods.push(newGood()); drawList(); }; $('list').append(b); }
+  // уже добавленные лежат внизу короткими строками
+  if (done.length) $('list').append(el('h2', {textContent:'Добавлено: ' + done.length, style:'margin-top:26px'}), ...done.slice().reverse().map(card));
   const n = goods.filter(g => g.state !== 'ok').length;
   $('go').textContent = n ? 'Добавить в каталог: ' + n : 'Добавить в каталог'; $('go').disabled = !n || busy;
   if (tg) try { n ? tg.enableClosingConfirmation() : tg.disableClosingConfirmation(); } catch (e) {}
@@ -231,8 +283,9 @@ function drawPer() {
 $('many').onchange = async e => {
   const files = [...e.target.files]; e.target.value = '';
   if (!files.length || busy) return;
-  busy = true; $('go').disabled = true; let g = null, k = 0;
-  await photosFrom(files, p => { if (k % per === 0) { g = newGood(); goods.push(g); } g.photos.push(p); k++; });
+  busy = true; $('go').disabled = true; let g = null, k = 0, early = null;
+  await takeFiles(files, p => { if (k % per === 0) { g = newGood(); goods.push(g); if (early) { setVideo(g, early); early = null; } } g.photos.push(p); k++; }, v => { if (g && !g.video) setVideo(g, v); else early = v; });
+  if (early) { g = newGood(); setVideo(g, early); goods.push(g); }
   busy = false; drawList();
 };
 
@@ -274,20 +327,26 @@ async function saveGood(g) {
   await call('/admin/add', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({product:{art, name:g.name.trim(), brand:g.brand.trim(), cat:g.cat, price:num(g.price), rowPrice:num(g.rowPrice), rowQty:num(g.rowQty),
     sizes:words(g.sizes).join(' '), photos:g.photos.map(p => p.url).join(' '), tags:g.tags.trim(), stock:'да', video:g.videoUrl, about:g.about.trim()}})});
   arts.add(art.toLowerCase());
+  $('hello').textContent = 'Сейчас в таблице товаров: ' + arts.size;
 }
 $('go').onclick = async () => {
   const live = goods.filter(g => g.state !== 'ok');
   let wrong = 0, firstBad = null;
   live.forEach(g => { const t = check(g); if (t) { wrong++; firstBad = firstBad || g; mark(g, 'bad', 'Проверьте: ' + t); } else mark(g, '', ''); });
-  if (wrong) { say('Не заполнено товаров: ' + wrong + '. Они отмечены красным.', true); firstBad.box.scrollIntoView({behavior:'smooth', block:'start'}); return; }
-  busy = true; $('go').disabled = true; let done = 0, fail = '';
+  if (wrong) { snd('bad'); say('Не заполнено товаров: ' + wrong + '. Они отмечены красным.', true); firstBad.box.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+  snd('tap'); busy = true; $('go').disabled = true; let done = 0, fail = '';
   for (const g of live) {
     say('Сохраняю ' + (done + 1) + ' из ' + live.length + '. Не закрывайте окно.');
     try { await saveGood(g); mark(g, 'ok', '✓ В таблице. В каталоге появится через несколько минут.'); g.photos = []; g.video = null; done++; }
     catch (e) { mark(g, 'bad', e.message); fail = e.message; if (/Нет связи|старый скрипт|хозяина|не подключен/.test(e.message)) break; }
   }
-  busy = false; drawList();
-  say(fail ? 'Добавлено ' + done + ' из ' + live.length + '. ' + fail : 'Готово! Добавлено товаров: ' + done, !!fail);
+  // всё сохранилось: поля чистые, можно вписывать следующий товар
+  if (!fail) { Object.assign(common, BLANK); $('common').open = true; }
+  busy = false; drawCommon(); drawList();
+  if (!fail) window.scrollTo({top:0, behavior:'smooth'});
+  snd(fail ? 'bad' : 'done');
+  say(fail ? 'Добавлено ' + done + ' из ' + live.length + '. ' + fail : '✓ Добавлено товаров: ' + done + '. Можно вписывать следующий.', !!fail);
+  if (!fail) $('say').style.color = 'var(--ok)';
   if (!fail && tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
 };
 
