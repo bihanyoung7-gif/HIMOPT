@@ -394,6 +394,10 @@ body{background:#fff}
 @keyframes okdraw{to{stroke-dashoffset:0}}
 @keyframes okring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.65);opacity:0}}
 .card .arr{display:none}
+.vslide{position:relative;flex:none;width:100%;aspect-ratio:1/1;scroll-snap-align:start;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+.vslide video,.vslide iframe{display:block;width:100%;height:100%;border:0;object-fit:contain}
+.vbtn{position:absolute;left:8px;top:8px;z-index:2;border:0;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:inherit;font-size:13px;font-weight:800;padding:10px 14px;cursor:pointer}
+.gal.onvid .vbtn,.gal.onvid .dots,.gal.onvid .num{display:none}
 .card.wait{opacity:0;transform:translateY(38px) scale(.97)}
 .card.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(38px) scale(.97)}to{opacity:1;transform:none}}
@@ -478,6 +482,17 @@ function fixLink(u) {
   const m = u.includes('drive.google') && (u.match(/\/d\/([^/?]+)/) || u.match(/[?&]id=([^&]+)/));
   return m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=w900' : u;
 }
+// видео товара: файл рядом с index.html (mp4), прямая ссылка, YouTube или Google Диск
+const VFILE = /\.(mp4|m4v|mov|webm)(?=$|[?#])/i;
+function videoOf(u) {
+  u = String(u || '').trim();
+  if (!u) return null;
+  const yt = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/);
+  if (yt) return {frame:'https://www.youtube.com/embed/' + yt[1] + '?playsinline=1&rel=0'};
+  const gd = u.includes('drive.google') && (u.match(/\/d\/([^/?]+)/) || u.match(/[?&]id=([^&]+)/));
+  if (gd) return {frame:'https://drive.google.com/file/d/' + gd[1] + '/preview'};
+  return VFILE.test(u) ? {file:fixLink(u)} : null;
+}
 async function loadBonus() {
   if (!tg || !tg.initData) return;
   try {
@@ -491,12 +506,15 @@ async function load() {
   try {
     const res = await fetch(CSV_URL);
     if (!res.ok) throw new Error(res.status);
-    const rows = parseCSV(await res.text()); rows.shift();
+    const rows = parseCSV(await res.text()), head = rows.shift() || [];
+    // колонку ищем по заголовку «Видео», без него берём 12-ю (L)
+    const vc = head.findIndex(h => /видео|video/i.test(h)), vcol = vc < 0 ? 11 : vc;
     items = rows.filter(r => r[0] && r[1]).map(r => ({
       art:r[0].trim(), name:r[1].trim(), brand:(r[2]||'').trim(), cat:(r[3]||'').trim().toLowerCase(),
       price:r[4]||'', rowPrice:r[5]||'', rowQty:(r[6]||'').trim(),
       sizes:[...new Set((r[7]||'').split(/[\s,\/;]+/).filter(Boolean))],
-      photos:(r[8]||'').split(/[\s,;]+/).filter(Boolean).map(fixLink),
+      photos:(r[8]||'').split(/[\s,;]+/).filter(p => p && !VFILE.test(p)).map(fixLink),
+      video:videoOf(r[vcol]) || videoOf((r[8]||'').split(/[\s,;]+/).find(p => VFILE.test(p))),
       tags:(r[9]||'').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
       stock:!/^(нет|no|0)$/i.test((r[10]||'да').trim())
     })).filter(i => i.stock);
@@ -578,10 +596,28 @@ function drawHeader() {
   brandList().forEach(b => chip(br, esc(b) + num(i => i.brand === b), state.brands.includes(b), 'brand', () => { state.brands = flip(state.brands, b); render(); }));
   br.scrollLeft = left;
 }
-function strip(i) {
-  const many = i.photos.length > 1;
-  return '<div class="strip">' + i.photos.map(p => '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(p) + '" alt="">').join('') + '</div>' +
-    (many ? '<button class="arr l">‹</button><button class="arr r">›</button><div class="dots">' + i.photos.map((p, n) => '<i' + (n ? '' : ' class="on"') + '></i>').join('') + '</div><span class="num">1 / ' + i.photos.length + '</span>' : '');
+function strip(i, withVideo) {
+  const v = withVideo && i.video, n = i.photos.length + (v ? 1 : 0);
+  return '<div class="strip">' + i.photos.map(p => '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(p) + '" alt="">').join('') +
+    (v ? '<div class="vslide">' + (v.file ? '<video src="' + esc(v.file) + '#t=0.1" controls playsinline muted loop preload="metadata"></video>'
+      : '<iframe data-src="' + esc(v.frame) + '" title="Видео" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>') + '</div>' : '') + '</div>' +
+    (v && i.photos.length ? '<button class="vbtn">▶ Видео</button>' : '') +
+    (n > 1 ? '<button class="arr l">‹</button><button class="arr r">›</button><div class="dots">' + Array.from({length:n}, (_, k) => '<i' + (k ? '' : ' class="on"') + '></i>').join('') + '</div><span class="num">1 / ' + n + '</span>' : '');
+}
+// видео играет, только пока его видно: перелистнули или закрыли карточку — остановилось
+function wireVideo(box) {
+  const slide = box.querySelector('.vslide');
+  if (!slide) return;
+  const v = slide.querySelector('video'), f = slide.querySelector('iframe'), s = box.querySelector('.strip'), b = box.querySelector('.vbtn');
+  if (b) b.onclick = () => s.scrollTo({left:slide.offsetLeft - s.offsetLeft, behavior:'smooth'});
+  if (v) v.onerror = () => { slide.textContent = 'Видео не загрузилось'; };
+  if (!window.IntersectionObserver) { if (f) f.src = f.dataset.src; return; }
+  new IntersectionObserver(seen => {
+    const on = seen[seen.length - 1].intersectionRatio >= .6;
+    box.classList.toggle('onvid', on);
+    if (v) { if (on) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause(); }
+    if (f) { if (on) { if (!f.src) f.src = f.dataset.src; } else f.removeAttribute('src'); }
+  }, {threshold:[0, .6]}).observe(slide);
 }
 function wire(box) {
   const s = box.querySelector('.strip'), dots = box.querySelectorAll('.dots i');
@@ -992,7 +1028,7 @@ function openItem(i) {
     '<span class="badge plain">' + label(t, cap(t)) + '</span>').join('');
   const price = Number(String(i.price).replace(/\D/g, ''));
   const off = Math.min(bonus ? bonus.bonus : 0, Math.floor(price * 0.2));
-  $('panel').innerHTML = '<div class="phead"><div class="grip"></div></div><div class="gal">' + strip(i) +
+  $('panel').innerHTML = '<div class="phead"><div class="grip"></div></div><div class="gal">' + strip(i, true) +
       '<div class="gtools"><button class="gbtn sh" aria-label="Поделиться">' + SHARE_ICON + '</button><button class="gbtn fv" aria-label="В избранное"></button></div></div>' +
     '<div class="pbrand">' + esc(i.brand) + '</div><h3 class="pname">' + esc(i.name) + '</h3>' +
     (tags ? '<div class="ptags">' + tags + '</div>' : '') +
@@ -1015,6 +1051,7 @@ function openItem(i) {
   openSheet('sheet');
   $('panel').scrollTop = 0;
   wire($('panel').querySelector('.gal'));
+  wireVideo($('panel').querySelector('.gal'));
   // крестика нет: карточка закрывается нажатием мимо неё, по чёрточке сверху или если потянуть за неё вниз
   dragClose('sheet');
   const els = [...$('panel').querySelectorAll('.size')];
