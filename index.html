@@ -1056,7 +1056,7 @@ function openItem(i) {
     '<div class="pbrand">' + esc(i.brand) + '</div><h3 class="pname">' + esc(i.name) + '</h3>' +
     (tags ? '<div class="ptags">' + tags + '</div>' : '') +
     '<div class="pprice" id="pp"></div><div class="using" id="using" hidden></div>' +
-    (money(i.rowPrice) ? '<div class="muted"><b>' + money(i.rowPrice) + '</b> за ряд' + (i.rowQty ? ' (' + esc(i.rowQty) + ' пар)' : '') + '</div>' : '') +
+    (money(i.rowPrice) ? '<div class="muted"><b>' + money(i.rowPrice) + '</b> за пару, если берёте ряд' + (Number(i.rowQty) ? '<br>Ряд, ' + pairs(Number(i.rowQty)) + ': <b>' + som(Number(String(i.rowPrice).replace(/\D/g, '')) * Number(i.rowQty)) + '</b>' : '') + '</div>' : '') +
     (i.sizes.length ? '<div class="stitle">Выберите размер (EUR):</div><div class="sizes">' +
       i.sizes.map(v => '<div class="size" data-s="' + esc(v) + '"><b>' + esc(v) + '</b><small>' + cm(v) + '</small></div>').join('') + '</div><div class="hint" id="hint" hidden></div>' +
       '<details class="stable"><summary>📏 Таблица размеров этой модели</summary><table><tr><th>Размер EU</th><th>Длина стельки</th></tr>' +
