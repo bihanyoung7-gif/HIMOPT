@@ -396,8 +396,21 @@ body{background:#fff}
 .card .arr{display:none}
 .vslide{position:relative;flex:none;width:100%;aspect-ratio:1/1;scroll-snap-align:start;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
 .vslide video,.vslide iframe{display:block;width:100%;height:100%;border:0;object-fit:contain}
-.vbtn{position:absolute;left:8px;top:8px;z-index:2;border:0;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:inherit;font-size:13px;font-weight:800;padding:10px 14px;cursor:pointer}
-.gal.onvid .vbtn,.gal.onvid .dots,.gal.onvid .num{display:none}
+.gal.onvid .dots,.gal.onvid .num{display:none}
+.vslide video{object-fit:cover}
+#panel .gal{margin:0 -16px 14px}
+#panel .gal .strip{aspect-ratio:8/9;border-radius:0}
+#panel .gal .strip img,#panel .gal .vslide{aspect-ratio:8/9}
+#panel .phead{height:34px;margin:-16px -16px -34px;z-index:3;background:none;align-items:flex-start;padding-top:8px;border-radius:0}
+#panel .phead .grip{width:42px;height:5px;background:#fff;box-shadow:0 0 4px rgba(0,0,0,.45)}
+#panel .phead.solid{background:#fff}
+#panel .phead.solid .grip{background:#ccc;box-shadow:none}
+.gtools,.vtabs{top:24px;z-index:5}
+.gtools{right:10px}
+.vtabs{position:absolute;left:10px;display:flex;height:38px;padding:3px;border-radius:999px;background:rgba(255,255,255,.88);box-shadow:0 2px 10px rgba(0,0,0,.14)}
+.vtabs button{border:0;border-radius:999px;background:none;color:#000;font:inherit;font-size:13px;font-weight:800;padding:0 12px;white-space:nowrap;cursor:pointer;transition:background .25s,color .25s}
+.gal:not(.onvid) .vtabs .tph,.gal.onvid .vtabs .tvd{background:#000;color:#fff}
+@media(max-width:350px){.vtabs button{font-size:12px;padding:0 8px}}
 .card.wait{opacity:0;transform:translateY(38px) scale(.97)}
 .card.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(38px) scale(.97)}to{opacity:1;transform:none}}
@@ -599,18 +612,26 @@ function drawHeader() {
 function strip(i, withVideo) {
   const v = withVideo && i.video, n = i.photos.length + (v ? 1 : 0);
   return '<div class="strip">' + i.photos.map(p => '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(p) + '" alt="">').join('') +
-    (v ? '<div class="vslide">' + (v.file ? '<video src="' + esc(v.file) + '#t=0.1" controls playsinline muted loop preload="metadata"></video>'
+    (v ? '<div class="vslide">' + (v.file ? '<video src="' + esc(v.file) + '#t=0.1" playsinline muted loop disablepictureinpicture preload="metadata"></video>'
       : '<iframe data-src="' + esc(v.frame) + '" title="Видео" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>') + '</div>' : '') + '</div>' +
-    (v && i.photos.length ? '<button class="vbtn">▶ Видео</button>' : '') +
+    (v && i.photos.length ? '<div class="vtabs"><button class="tph">Фото</button><button class="tvd">▸ Видеообзор</button></div>' : '') +
     (n > 1 ? '<button class="arr l">‹</button><button class="arr r">›</button><div class="dots">' + Array.from({length:n}, (_, k) => '<i' + (k ? '' : ' class="on"') + '></i>').join('') + '</div><span class="num">1 / ' + n + '</span>' : '');
 }
 // видео играет, только пока его видно: перелистнули или закрыли карточку — остановилось
 function wireVideo(box) {
   const slide = box.querySelector('.vslide');
   if (!slide) return;
-  const v = slide.querySelector('video'), f = slide.querySelector('iframe'), s = box.querySelector('.strip'), b = box.querySelector('.vbtn');
-  if (b) b.onclick = () => s.scrollTo({left:slide.offsetLeft - s.offsetLeft, behavior:'smooth'});
-  if (v) v.onerror = () => { slide.textContent = 'Видео не загрузилось'; };
+  const v = slide.querySelector('video'), f = slide.querySelector('iframe'), s = box.querySelector('.strip'), b = box.querySelector('.tvd');
+  if (b) {
+    b.onclick = () => s.scrollTo({left:slide.offsetLeft - s.offsetLeft, behavior:'smooth'});
+    box.querySelector('.tph').onclick = () => s.scrollTo({left:0, behavior:'smooth'});
+  }
+  if (v) {
+    v.onerror = () => { slide.textContent = 'Видео не загрузилось'; };
+    // видео всегда без звука и без кнопок; нажали на него — пауза, нажали ещё раз — играет
+    v.muted = true;
+    v.onclick = () => { if (v.paused) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause(); };
+  }
   if (!window.IntersectionObserver) { if (f) f.src = f.dataset.src; return; }
   new IntersectionObserver(seen => {
     const on = seen[seen.length - 1].intersectionRatio >= .6;
@@ -1054,6 +1075,9 @@ function openItem(i) {
   wireVideo($('panel').querySelector('.gal'));
   // крестика нет: карточка закрывается нажатием мимо неё, по чёрточке сверху или если потянуть за неё вниз
   dragClose('sheet');
+  // пока видно фото, полоска лежит прямо на нём; ниже у неё белый фон
+  const bar = $('panel').querySelector('.phead'), gal = $('panel').querySelector('.gal');
+  $('panel').onscroll = () => bar.classList.toggle('solid', $('panel').scrollTop > gal.offsetHeight - 34);
   const els = [...$('panel').querySelectorAll('.size')];
   els.forEach(el => el.onclick = () => {
     chosen = chosen === el.dataset.s ? null : el.dataset.s;
