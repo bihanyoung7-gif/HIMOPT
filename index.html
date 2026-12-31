@@ -629,7 +629,14 @@ function wireVideo(box) {
     box.querySelector('.tph').onclick = () => s.scrollTo({left:0, behavior:'smooth'});
   }
   if (v) {
-    v.onerror = () => { slide.textContent = 'Видео не загрузилось'; };
+    // с первого раза не открылось (бывает на айфоне) — качаем файл целиком и пробуем ещё раз
+    v.onerror = () => {
+      const fail = v.onerror = () => { slide.textContent = 'Видео не загрузилось'; };
+      fetch(v.src).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(d => {
+        v.src = URL.createObjectURL(d);
+        if (box.classList.contains('onvid')) { const p = v.play(); if (p) p.catch(() => {}); }
+      }).catch(fail);
+    };
     // видео всегда без звука и без кнопок; нажали на него — пауза, нажали ещё раз — играет
     v.muted = true;
     v.onclick = () => { if (v.paused) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause(); };
@@ -798,6 +805,7 @@ function bonusBlock() {
 function invite() {
   openLink('https://t.me/share/url?url=' + encodeURIComponent(bonus ? bonus.link : BOT_LINK) + '&text=' + encodeURIComponent('HIM OPT: обувь с Дордоя' + (bonus ? '. Вам 100 бонусов на первую покупку' : '')));
 }
+const soundText = () => soundOn ? '🔊 Звуки включены' : '🔇 Звуки выключены';
 function drawProfile() {
   const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
   const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || 'Гость';
@@ -810,13 +818,14 @@ function drawProfile() {
     '<div><h2>' + esc(name) + '</h2>' + (u.username ? '<div class="muted">@' + esc(u.username) + '</div>' : '') + '</div></div>' +
     '<div class="stats"><button class="stat" id="sfav"><b>' + items.filter(i => fav.includes(i.art)).length + '</b>в избранном</button>' +
     '<button class="stat" id="sord"><b>' + orders.length + '</b>в заказах</button></div>' +
-    '<button class="btn big" id="write">Написать в Телеграм</button>' +
+    '<button class="btn big" id="write">Написать в Телеграм</button><button class="btn big light" id="snd">' + soundText() + '</button>' +
     '<p class="muted">Цены и наличие уточняйте в чате.</p></div>';
   $('apply').onclick = () => { const p = findPromo($('promo').value); $('pmsg').textContent = p ? 'Промокод действует: скидка ' + som(p.amount) + '. Введите его при оформлении заказа.' : $('promo').value.trim() ? 'Такого активного промокода нет' : 'Введите промокод'; };
   $('promo').onkeydown = e => { if (e.key === 'Enter') { $('apply').click(); e.target.blur(); } };
   $('sfav').onclick = () => goTab('fav');
   $('sord').onclick = () => goTab('orders');
   $('write').onclick = () => write('');
+  $('snd').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('sound', soundOn ? 'on' : 'off'); } catch (e) {} $('snd').textContent = soundText(); snd('size'); };
   document.querySelectorAll('.inv').forEach(x => x.onclick = invite);
 }
 function goTab(t) {
@@ -870,6 +879,30 @@ function updateCart() {
   $('cbar').classList.toggle('on', !!show);
   document.body.classList.toggle('hascart', !!show);
 }
+// приятные звуки нажатий: их рисует сам телефон, файлов нет. [частота, начало, длина, громкость]
+let actx = null, soundOn = true;
+try { soundOn = localStorage.getItem('sound') !== 'off'; } catch (e) {}
+const NOTES = {tap:[[540,0,.09,.12]], size:[[659,0,.2,.2],[988,.07,.3,.16]], like:[[784,0,.14,.16],[1175,.08,.24,.13]],
+  cart:[[523,0,.2,.18],[659,.08,.22,.18],[784,.16,.36,.18]], done:[[523,0,.22,.18],[659,.1,.24,.18],[784,.2,.26,.18],[1047,.3,.6,.18]]};
+function snd(kind) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const play = () => NOTES[kind].forEach(([freq, at, len, vol]) => {
+      const t = actx.currentTime + at + .005, o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + len + .02);
+    });
+    if (actx.state === 'running') play(); else actx.resume().then(play).catch(() => {});
+  } catch (e) {}
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('.size,.heart,.fv,.favb,button,.chip,.card,.rcard,.cbar');
+  if (!el || el.id === 'cart' || el.id === 'snd') return;
+  snd(el.matches('.size') ? 'size' : el.matches('.heart,.fv,.favb') ? 'like' : 'tap');
+}, true);
 let toastTimer;
 function toast(text) {
   $('toast').textContent = text; $('toast').classList.add('on');
@@ -1028,6 +1061,7 @@ function openCheckout(list, fromCart) {
       $('ook').onclick = () => closeSheet('osheet');
       $('opanel').scrollTop = 0;
       dragClose('osheet');
+      snd('done');
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     } else {
       closeSheet('osheet');
@@ -1140,7 +1174,7 @@ function openItem(i) {
     if (i.sizes.length && !chosen) { toast('Сначала выберите размер'); const t = $('panel').querySelector('.stitle'); if (t) t.scrollIntoView({behavior:'smooth', block:'center'}); return; }
     const c = cart.find(x => x.art === i.art && x.size === chosen);
     if (c) c.qty++; else cart.push({art:i.art, size:chosen, qty:1});
-    saveCart();
+    saveCart(); snd('cart');
     toast('🛒 В корзине: ' + i.name + (chosen ? ', ' + chosen + ' EU' : ''));
     $('cart').classList.remove('pop'); void $('cart').offsetWidth; $('cart').classList.add('pop');
     if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
