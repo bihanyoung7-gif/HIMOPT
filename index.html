@@ -852,7 +852,7 @@ function bonusBox(total, off) {
 const myPromos = () => (bonus && bonus.promos) || [];
 const findPromo = v => myPromos().find(p => p.code === String(v).trim().toUpperCase());
 const DELIVERY = ['Яндекс Доставка','Карго','Самовывоз','Другой способ'];
-const PAYMENT = ['Предоплата по номеру карты'];
+const PAYMENT = ['Предоплата переводом','Предоплата по номеру карты'];
 let draftComment = '';
 function openCheckout(list, fromCart) {
   let saved = {};
