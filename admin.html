@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>Добавить товары</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--acc:#8a273b;--soft:#f2f3f5;--mut:#696970;--bad:#c0102a;--ok:#0a7f52}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#fff;color:#000;font:16px/1.45 -apple-system,'SF Pro Display','Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding-bottom:120px}
+main{max-width:720px;margin:auto;padding:14px 12px}
+h1{font-size:26px;line-height:1.1;margin:4px 0 4px;font-weight:900}
+h2{font-size:18px;margin:0;font-weight:900}
+p{margin:0}.mut{color:var(--mut);font-size:14px}
+button,.pick{font:inherit;font-weight:800;border:0;border-radius:14px;min-height:46px;padding:0 14px;background:var(--soft);color:#000;cursor:pointer}
+button:disabled{opacity:.5}
+.on{background:var(--acc)!important;color:#fff!important}
+.pick{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:40px}
+.big{min-height:60px;font-size:18px;background:#000;color:#fff;margin:12px 0 10px}
+.per{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.per button{min-width:44px;padding:0 10px}
+input,textarea,select{font:inherit;font-size:16px;width:100%;min-height:46px;border:1.5px solid #d9dbe0;border-radius:12px;padding:10px 12px;background:#fff;color:#000}
+textarea{min-height:76px;resize:vertical;display:block}
+input.err{border-color:var(--bad);background:#fff3f4}
+label{display:block;font-size:13px;font-weight:700;color:var(--mut)}label>input,label>textarea{margin-top:4px;font-weight:500}
+.box{border-radius:18px;padding:14px;margin-top:16px;box-shadow:0 2px 16px rgba(0,0,0,.1);display:grid;gap:12px}
+#common{background:var(--soft);box-shadow:none}#common button{background:#fff}#common summary{font-weight:900;font-size:18px;cursor:pointer}
+#common .in{display:grid;gap:12px;margin-top:10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.ph{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.th{position:relative;aspect-ratio:8/9;border-radius:12px;overflow:hidden;padding:0;min-height:0;background:var(--soft)}
+.th canvas{width:100%;height:100%;display:block}
+.th i{position:absolute;left:4px;bottom:4px;background:#000c;color:#fff;border-radius:7px;font:800 11px/18px inherit;font-style:normal;font-size:11px;padding:0 6px}
+.add{font-size:13px;line-height:1.2;aspect-ratio:8/9;min-height:0;padding:4px;border-radius:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-width:46px;padding:0 10px;position:relative;font-size:15px}
+.chips em{position:absolute;right:-3px;top:-6px;background:var(--ok);color:#fff;border-radius:9px;font-size:11px;line-height:17px;font-style:normal;padding:0 5px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.x{min-height:36px;color:var(--bad);background:none;padding:0 4px;font-size:14px}
+.st{font-weight:800;font-size:14px}.st.bad{color:var(--bad)}.st.ok{color:var(--ok)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e3e5e9;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.bar div{max-width:696px;margin:auto}.bar button{width:100%;min-height:54px;background:var(--acc);color:#fff;font-size:17px}
+#say{font-size:14px;font-weight:700;margin-bottom:6px;text-align:center}
+#ed{position:fixed;inset:0;background:#fff;z-index:20;overflow:auto;padding:10px 12px calc(16px + env(safe-area-inset-bottom,0px))}
+#ed .w{max-width:460px;margin:auto;display:grid;gap:10px}
+#stage{position:relative;aspect-ratio:8/9;border-radius:16px;overflow:hidden;max-height:56vh;width:100%;max-width:calc(56vh*8/9);margin:auto}
+#stage canvas{width:100%;height:100%;display:block;touch-action:none}#stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tp{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.tp button{flex:none;font-size:14px;min-height:42px}
+.sl{display:grid;grid-template-columns:70px 1fr;align-items:center;font-size:14px;font-weight:700}input[type=range]{padding:0;border:0;min-height:38px;accent-color:var(--acc)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Новые товары</h1>
+<p class="mut" id="hello">Проверяю доступ…</p>
+<div id="app" hidden>
+  <label class="pick big"><span>Выбрать фото</span><input id="many" type="file" accept="image/*" multiple></label>
+  <div class="per" id="per"></div>
+  <p class="mut" style="margin-top:8px">Выберите сразу все фото подряд: сначала все снимки первой пары, потом второй. Они сами разложатся по товарам.</p>
+  <details class="box" id="common" open><summary>Общее для всех</summary><div class="in" id="cin"></div></details>
+  <div id="list"></div>
+</div>
+</main>
+<div class="bar" id="bar" hidden><div><p id="say" role="status"></p><button id="go">Добавить в каталог</button></div></div>
+<div id="ed" hidden><div class="w">
+  <div class="tp" id="tp"></div>
+  <div id="stage"><canvas id="cv" width="800" height="900"></canvas><svg viewBox="0 0 800 900" id="over" aria-hidden="true"></svg></div>
+  <div class="sl"><span>Размер</span><input type="range" id="zoom" min="40" max="400"></div>
+  <div class="sl"><span>Наклон</span><input type="range" id="rot" min="-30" max="30" step="0.5"></div>
+  <div class="sl"><span>Светлее</span><input type="range" id="lit" min="-60" max="100"></div>
+  <div class="g3"><button id="flip">Отразить</button><button id="first">Главное</button><button id="kill" style="color:var(--bad)">Удалить</button></div>
+  <button id="done" class="on">Готово</button>
+</div></div>
+<datalist id="brands"></datalist>
+<script>
+const API = 'https://throbbing-poetry-f490him-opt-bot.bihanyoung7.workers.dev';
+const MAX_VIDEO = 25 * 1024 * 1024;
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); ['setHeaderColor','setBackgroundColor'].forEach(m => { try { tg[m]('#ffffff'); } catch (e) {} }); }
+const INIT = (tg && tg.initData) || '';
+const $ = id => document.getElementById(id);
+const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
+const SIZES = ['35','36','37','38','39','40','41','42','43','44','45'], CLOTHES = ['S','M','L','XL','2XL','3XL'];
+const CATS = [['женский','Женский'],['мужской','Мужской'],['унисекс','Унисекс']];
+const TAGS = ['новинка','хит','кожа','зима','классика','распродажа'];
+const W = 800, H = 900;
+
+let goods = [], arts = new Set(), per = 3, busy = false, shoes = true;
+const common = {name:'', brand:'', cat:'', price:'', rowPrice:'', rowQty:'', sizes:'', tags:'новинка', about:''};
+const words = s => String(s).split(/[\s,;]+/).filter(Boolean);
+
+async function call(path, opts) {
+  let res;
+  try { res = await fetch(API + path, {...opts, headers:{'X-Init':INIT, ...(opts.headers || {})}}); }
+  catch (e) { throw new Error('Нет связи. Проверьте интернет и нажмите ещё раз.'); }
+  const data = await res.json().catch(() => ({ok:false, error:'Сервер не ответил, попробуйте ещё раз.'}));
+  if (!data.ok) throw new Error(data.error || 'Не получилось.');
+  return data;
+}
+
+/* ---------- фото: рамка 8:9, как в карточке ---------- */
+async function decode(file, max) {
+  const url = URL.createObjectURL(file), im = new Image();
+  try {
+    im.src = url; await im.decode();
+    const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+function draw(cv, p, img) {
+  const g = cv.getContext('2d'), k = cv.width / W, fit = Math.max(W / img.width, H / img.height);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingQuality = 'high';
+  const b = el('canvas', {width:8, height:9}); b.getContext('2d').drawImage(img, 0, 0, 8, 9);
+  g.drawImage(b, 0, 0, cv.width, cv.height); // края закрывает размытая копия фото
+  g.save(); g.scale(k, k); g.translate(W / 2 + p.x, H / 2 + p.y); g.rotate(p.r * Math.PI / 180); g.scale(p.f * p.s * fit, p.s * fit);
+  g.drawImage(img, -img.width / 2, -img.height / 2); g.restore();
+  if (p.l) { g.globalCompositeOperation = 'soft-light'; g.globalAlpha = Math.min(1, Math.abs(p.l) / 100); g.fillStyle = p.l > 0 ? '#fff' : '#000'; g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+}
+const newPhoto = async file => ({file, small:await decode(file, 420), x:0, y:0, s:1, r:0, f:1, l:0, url:''});
+async function photosFrom(files, each) {
+  let bad = 0;
+  for (const [n, f] of files.entries()) {
+    say('Открываю фото ' + (n + 1) + ' из ' + files.length + '…');
+    try { each(await newPhoto(f), n); } catch (e) { bad++; }
+  }
+  say(bad ? 'Не открылось фото: ' + bad + '. Снимайте в формате JPG.' : '');
+}
+
+/* ---------- товары ---------- */
+function nextArt() {
+  const used = new Set([...arts, ...goods.map(g => g.art)].map(a => String(a).toLowerCase()));
+  let n = 1; for (const a of used) { const m = /^a(\d+)$/.exec(a); if (m) n = Math.max(n, +m[1] + 1); }
+  while (used.has('a' + n)) n++;
+  return 'a' + n;
+}
+const newGood = () => ({...common, art:nextArt(), photos:[], video:null, videoUrl:'', state:'', text:''});
+const say = (t, bad) => { $('say').textContent = t; $('say').style.color = bad ? 'var(--bad)' : ''; };
+
+// поля товара; o — сам товар или «общее для всех»
+function fields(o, isCommon) {
+  const box = el('div', {className:'in', style:'display:grid;gap:12px'});
+  const inp = (key, label, extra) => {
+    const i = el('input', {value:o[key], autocomplete:'off', ...extra});
+    i.oninput = () => { o[key] = i.value; i.classList.remove('err'); };
+    i.dataset.k = key;
+    return el('label', {}, label, i);
+  };
+  const seg = (list, get, set) => {
+    const w = el('div', {className:'chips'});
+    const paint = () => w.replaceChildren(...list.map(([v, t]) => { const b = el('button', {type:'button', textContent:t, className:get(v) ? 'on' : ''}); b.onclick = () => { set(v); paint(); }; return b; }));
+    paint(); return w;
+  };
+  box.append(inp('name', 'Название' + (isCommon ? '' : ' *'), {placeholder:'Ботинки зимние'}));
+  const brand = inp('brand', 'Бренд', {placeholder:'MOLKA'}); brand.querySelector('input').setAttribute('list', 'brands');
+  if (isCommon) box.append(brand); else box.append(el('div', {className:'g2'}, brand, inp('art', 'Артикул *')));
+  box.append(seg(CATS, v => o.cat === v, v => { o.cat = o.cat === v ? '' : v; }));
+  box.append(el('div', {className:'g3'}, inp('price', 'Цена' + (isCommon ? '' : ' *'), {inputMode:'numeric', placeholder:'5200'}), inp('rowPrice', 'Пара в ряду', {inputMode:'numeric', placeholder:'4700'}), inp('rowQty', 'Пар в ряду', {inputMode:'numeric', placeholder:'6'})));
+  // размеры: нажал раз — одна пара, два — две
+  const line = inp('sizes', 'Размеры в наличии. Нажали дважды: две пары', {placeholder:'36 37 37 38'}), chips = el('div', {className:'chips'}), li = line.querySelector('input');
+  const paintSizes = () => {
+    const have = words(o.sizes), list = shoes ? SIZES : CLOTHES;
+    chips.replaceChildren(...list.map(v => {
+      const n = have.filter(x => x === v).length, b = el('button', {type:'button', textContent:v, className:n ? 'on' : ''});
+      if (n > 1) b.append(el('em', {textContent:'×' + n}));
+      b.onclick = () => { const all = words(o.sizes).filter(x => x !== v), m = n >= 5 ? 0 : n + 1; for (let k = 0; k < m; k++) all.push(v); const order = x => { const p = list.indexOf(x); return p < 0 ? 99 : p; }; o.sizes = li.value = all.sort((a, c) => order(a) - order(c)).join(' '); paintSizes(); };
+      return b;
+    }), (() => { const b = el('button', {type:'button', textContent:'Стереть'}); b.onclick = () => { o.sizes = li.value = ''; paintSizes(); }; return b; })());
+  };
+  li.addEventListener('input', paintSizes); paintSizes();
+  box.append(line, chips);
+  const tags = () => o.tags.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+  const ti = inp('tags', 'Теги через запятую');
+  box.append(seg(TAGS.map(t => [t, t]), v => tags().includes(v), v => { const t = tags(); o.tags = (t.includes(v) ? t.filter(x => x !== v) : [...t, v]).join(', '); ti.querySelector('input').value = o.tags; }), ti);
+  const ta = el('textarea', {value:o.about, placeholder:'Материал, подкладка, высота каблука'}); ta.oninput = () => { o.about = ta.value; };
+  box.append(el('label', {}, 'Описание', ta));
+  return box;
+}
+function drawCommon() {
+  const b = el('button', {type:'button', textContent:'Заполнить у всех товаров ниже'});
+  b.onclick = () => {
+    const keys = Object.keys(common).filter(k => common[k]);
+    const live = goods.filter(g => g.state !== 'ok');
+    if (!keys.length || !live.length) { say(live.length ? 'Сначала впишите общее.' : 'Сначала выберите фото.'); return; }
+    live.forEach(g => keys.forEach(k => { g[k] = common[k]; })); drawList(); say('Заполнено товаров: ' + live.length);
+  };
+  const kind = el('div', {className:'g2'}, ...[[true, 'Обувь'], [false, 'Одежда']].map(([v, t]) => { const k = el('button', {type:'button', textContent:t, className:shoes === v ? 'on' : ''}); k.onclick = () => { shoes = v; drawCommon(); drawList(); }; return k; }));
+  $('cin').replaceChildren(kind, fields(common, true), b);
+}
+function thumb(g, p, n) {
+  const c = el('canvas', {width:240, height:270}), b = el('button', {type:'button', className:'th', ariaLabel:'Фото ' + (n + 1) + ', поправить'}, c);
+  draw(c, p, p.small); if (!n) b.append(el('i', {textContent:'главное'}));
+  b.onclick = () => { if (!busy) openEditor(g, p); };
+  return b;
+}
+function card(g) {
+  const box = el('section', {className:'box'}), st = el('p', {className:'st ' + (g.state === 'ok' ? 'ok' : g.state === 'bad' ? 'bad' : ''), textContent:g.text});
+  g.st = st; g.box = box;
+  const title = el('h2', {textContent:'Товар ' + (goods.indexOf(g) + 1)});
+  if (g.state === 'ok') { box.append(el('div', {className:'top'}, el('h2', {textContent:g.name + ' · ' + g.art})), st); return box; }
+  const del = el('button', {type:'button', className:'x', textContent:'Убрать'}); del.onclick = () => { if (busy) return; goods = goods.filter(x => x !== g); drawList(); };
+  const copy = el('button', {type:'button', textContent:'Заполнить как у прошлого'});
+  const prev = goods[goods.indexOf(g) - 1];
+  copy.hidden = !prev; copy.onclick = () => { ['name','brand','cat','price','rowPrice','rowQty','sizes','tags','about'].forEach(k => { g[k] = prev[k]; }); drawList(); };
+  const more = el('label', {className:'pick add'}, '+ фото', el('input', {type:'file', accept:'image/*', multiple:true}));
+  more.lastChild.onchange = async e => { const f = [...e.target.files]; if (busy) return; await photosFrom(f, p => g.photos.push(p)); drawList(); };
+  const vid = el('label', {className:'pick add' + (g.video ? ' on' : '')}, g.video ? 'Видео ' + (g.video.size / 1048576).toFixed(1) + ' МБ' : '+ видео', el('input', {type:'file', accept:'video/*'}));
+  vid.lastChild.onchange = e => {
+    const f = e.target.files[0]; if (!f || busy) return;
+    if (f.size > MAX_VIDEO) { say('Видео больше 25 МБ. Снимите короче, 10–15 секунд.', true); return; }
+    g.video = f; g.videoUrl = ''; say(/quicktime/.test(f.type) || /\.mov$/i.test(f.name) ? 'Видео с айфона (MOV) может не открыться на Андроиде. Включите в камере «Наиболее совместимые».' : ''); drawList();
+  };
+  box.append(el('div', {className:'top'}, title, del), el('div', {className:'ph'}, ...g.photos.map((p, n) => thumb(g, p, n)), more, vid), copy, fields(g), st);
+  return box;
+}
+function drawList() {
+  const y = window.scrollY;
+  $('list').replaceChildren(...goods.map(card));
+  if (!busy) { const b = el('button', {type:'button', textContent:'+ Добавить ещё один товар', style:'width:100%;margin-top:16px'}); b.onclick = () => { goods.push(newGood()); drawList(); }; $('list').append(b); }
+  const n = goods.filter(g => g.state !== 'ok').length;
+  $('go').textContent = n ? 'Добавить в каталог: ' + n : 'Добавить в каталог'; $('go').disabled = !n || busy;
+  if (tg) try { n ? tg.enableClosingConfirmation() : tg.disableClosingConfirmation(); } catch (e) {}
+  window.scrollTo(0, y);
+}
+function drawPer() {
+  $('per').replaceChildren(el('span', {className:'mut', textContent:'Фото на один товар:'}), ...[1, 2, 3, 4, 5].map(n => { const b = el('button', {type:'button', textContent:n, className:per === n ? 'on' : ''}); b.onclick = () => { per = n; drawPer(); }; return b; }));
+}
+$('many').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!files.length || busy) return;
+  busy = true; $('go').disabled = true; let g = null, k = 0;
+  await photosFrom(files, p => { if (k % per === 0) { g = newGood(); goods.push(g); } g.photos.push(p); k++; });
+  busy = false; drawList();
+};
+
+/* ---------- сохранение ---------- */
+function check(g) {
+  const bad = [];
+  if (!g.name.trim()) bad.push('name');
+  if (!Number(String(g.price).replace(/\D/g, ''))) bad.push('price');
+  if (!/^[\w-]{1,30}$/.test(g.art.trim())) bad.push('art');
+  const twin = goods.some(x => x !== g && x.state !== 'ok' && x.art.trim().toLowerCase() === g.art.trim().toLowerCase()) || arts.has(g.art.trim().toLowerCase());
+  if (twin && !bad.includes('art')) bad.push('art');
+  bad.forEach(k => { const i = g.box.querySelector('input[data-k="' + k + '"]'); if (i) i.classList.add('err'); });
+  const text = [];
+  if (!g.photos.length) text.push('нет фото');
+  if (bad.includes('name')) text.push('нет названия');
+  if (bad.includes('price')) text.push('нет цены');
+  if (bad.includes('art')) text.push(twin ? 'такой артикул уже есть' : 'артикул только латинскими буквами и цифрами');
+  return text.join(', ');
+}
+const mark = (g, state, text) => { g.state = state; g.text = text; if (g.st) { g.st.textContent = text; g.st.className = 'st ' + state; } };
+async function saveGood(g) {
+  const art = g.art.trim(), id = () => Math.random().toString(36).slice(2, 8);
+  for (const [n, p] of g.photos.entries()) {
+    if (p.url) continue;
+    mark(g, '', 'Загружаю фото ' + (n + 1) + ' из ' + g.photos.length + '…');
+    const c = el('canvas', {width:1200, height:1350}); draw(c, p, await decode(p.file, 2400));
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+    if (!blob) throw new Error('Телефону не хватило памяти. Добавляйте меньше товаров за раз.');
+    c.width = c.height = 0;
+    p.url = (await call('/admin/file/' + art + '-' + id() + '.jpg', {method:'PUT', body:blob, headers:{'Content-Type':'image/jpeg'}})).url;
+  }
+  if (g.video && !g.videoUrl) {
+    mark(g, '', 'Загружаю видео…');
+    const t = /quicktime/.test(g.video.type) || /\.mov$/i.test(g.video.name) ? 'mov' : /webm/.test(g.video.type) ? 'webm' : 'mp4';
+    g.videoUrl = (await call('/admin/file/' + art + '-' + id() + '.' + t, {method:'PUT', body:g.video, headers:{'Content-Type':'application/octet-stream'}})).url;
+  }
+  mark(g, '', 'Записываю в таблицу…');
+  const num = v => String(v).replace(/\D/g, '');
+  await call('/admin/add', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({product:{art, name:g.name.trim(), brand:g.brand.trim(), cat:g.cat, price:num(g.price), rowPrice:num(g.rowPrice), rowQty:num(g.rowQty),
+    sizes:words(g.sizes).join(' '), photos:g.photos.map(p => p.url).join(' '), tags:g.tags.trim(), stock:'да', video:g.videoUrl, about:g.about.trim()}})});
+  arts.add(art.toLowerCase());
+}
+$('go').onclick = async () => {
+  const live = goods.filter(g => g.state !== 'ok');
+  let wrong = 0, firstBad = null;
+  live.forEach(g => { const t = check(g); if (t) { wrong++; firstBad = firstBad || g; mark(g, 'bad', 'Проверьте: ' + t); } else mark(g, '', ''); });
+  if (wrong) { say('Не заполнено товаров: ' + wrong + '. Они отмечены красным.', true); firstBad.box.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+  busy = true; $('go').disabled = true; let done = 0, fail = '';
+  for (const g of live) {
+    say('Сохраняю ' + (done + 1) + ' из ' + live.length + '. Не закрывайте окно.');
+    try { await saveGood(g); mark(g, 'ok', '✓ В таблице. В каталоге появится через несколько минут.'); g.photos = []; g.video = null; done++; }
+    catch (e) { mark(g, 'bad', e.message); fail = e.message; if (/Нет связи|старый скрипт|хозяина|не подключен/.test(e.message)) break; }
+  }
+  busy = false; drawList();
+  say(fail ? 'Добавлено ' + done + ' из ' + live.length + '. ' + fail : 'Готово! Добавлено товаров: ' + done, !!fail);
+  if (!fail && tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+};
+
+/* ---------- сетка для фото ---------- */
+const top1 = 'M0-290C70-290 105-220 100-130C96-60 80 0 85 80C92 190 60 270 0 270C-60 270-92 190-85 80C-80 0-96-60-100-130C-105-220-70-290 0-290Z';
+const GRID = [
+  ['Без сетки', '', 0],
+  ['Сбоку', '<path d="M80 650C72 600 110 560 180 545C280 522 350 470 410 405C430 383 460 375 485 392C530 425 590 425 650 385C672 372 700 382 704 410C712 480 722 560 722 650ZM80 650L722 650L718 690C718 700 708 706 698 706L110 706C88 706 78 690 80 650Z"/>', 706],
+  ['Сапоги', '<path d="M300 125L560 125C566 330 560 430 572 560L580 720L580 790L492 790L486 758L430 772L190 790C150 790 140 770 142 750C150 700 200 690 260 660C310 632 322 590 320 520C318 380 306 260 300 125Z"/>', 790],
+  ['Пара', '<path d="' + top1 + '" transform="translate(275 480) rotate(-18)"/><path d="' + top1 + '" transform="translate(540 430) rotate(-18)"/>', 0],
+  ['Сверху', '<path d="' + top1 + '" transform="translate(270 455) scale(1.12)"/><path d="' + top1 + '" transform="translate(530 455) scale(1.12)"/>', 0],
+  ['Верх, худи', '<path d="M290 150C340 205 460 205 510 150L620 190L730 370L632 432L592 380L592 770L208 770L208 380L168 432L70 370L180 190Z"/>', 770],
+  ['Куртка', '<path d="M300 125L500 125L600 172L724 650L634 676L574 430L578 780L222 780L226 430L166 676L76 650L200 172ZM400 125L400 780"/>', 780],
+  ['Штаны', '<path d="M268 105L532 105L592 810L452 810L400 330L348 810L208 810Z"/>', 810],
+  ['Платье', '<path d="M310 100C350 165 450 165 490 100L560 145L530 330L652 810L148 810L270 330L240 145Z"/>', 810]
+];
+let E = null, grid = 1;
+function guide() {
+  const [, s, base] = GRID[grid];
+  $('tp').replaceChildren(...GRID.map((t, i) => { const b = el('button', {type:'button', textContent:t[0], className:i === grid ? 'on' : ''}); b.onclick = () => { grid = i; const x = $('tp').scrollLeft; guide(); $('tp').scrollLeft = x; }; return b; }));
+  $('over').innerHTML = '<path d="M0 0H800V50H0ZM0 850H800V900H0Z" fill="#000" fill-opacity=".35"/>' + (s ? '<g fill="none" stroke="#fff" stroke-width="9" stroke-opacity=".75">' + s + '</g><g fill="none" stroke="#c2183c" stroke-width="5" stroke-dasharray="20 13">' + s + '</g>' : '') +
+    (base ? '<path d="M0 ' + base + 'H800" stroke="#fff" stroke-width="8"/><path d="M0 ' + base + 'H800" stroke="#c2183c" stroke-width="4"/>' : '');
+}
+let raf = 0; const paintEd = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (E) draw($('cv'), E.p, E.img); }); };
+async function openEditor(g, p) {
+  E = {g, p, img:p.small}; $('ed').hidden = false; document.body.style.overflow = 'hidden'; guide();
+  $('zoom').value = p.s * 100; $('rot').value = p.r; $('lit').value = p.l; paintEd();
+  try { const img = await decode(p.file, 1400); if (E && E.p === p) { E.img = img; paintEd(); } } catch (e) {}
+}
+const touch = () => { E.p.url = ''; paintEd(); };
+function closeEditor() { E = null; $('ed').hidden = true; document.body.style.overflow = ''; drawList(); }
+$('zoom').oninput = e => { E.p.s = e.target.value / 100; touch(); };
+$('rot').oninput = e => { E.p.r = +e.target.value; touch(); };
+$('lit').oninput = e => { E.p.l = +e.target.value; touch(); };
+$('flip').onclick = () => { E.p.f *= -1; E.p.x *= -1; E.p.r *= -1; $('rot').value = E.p.r; touch(); };
+$('first').onclick = () => { const {g, p} = E; g.photos = [p, ...g.photos.filter(x => x !== p)]; closeEditor(); };
+$('kill').onclick = () => { const {g, p} = E; g.photos = g.photos.filter(x => x !== p); closeEditor(); };
+$('done').onclick = closeEditor;
+const cv = $('cv'), pt = new Map(); let d0 = 0;
+const dist = () => { const [a, b] = [...pt.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+const zoomTo = s => { const p = E.p, n = Math.min(4, Math.max(.4, s)), m = n / p.s; p.x *= m; p.y *= m; p.s = n; $('zoom').value = n * 100; touch(); };
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pt.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (pt.size === 2) d0 = dist(); };
+cv.onpointermove = e => {
+  const a = pt.get(e.pointerId); if (!a || !E) return;
+  const u = W / cv.clientWidth, n = pt.size; E.p.x += (e.clientX - a.x) * u / n; E.p.y += (e.clientY - a.y) * u / n; a.x = e.clientX; a.y = e.clientY;
+  if (n === 2) { const d = dist(); zoomTo(E.p.s * d / d0); d0 = d; }
+  touch();
+};
+cv.onpointerup = cv.onpointercancel = e => pt.delete(e.pointerId);
+cv.addEventListener('wheel', e => { e.preventDefault(); if (E) zoomTo(E.p.s * Math.exp(-e.deltaY / 900)); }, {passive:false});
+
+/* ---------- запуск ---------- */
+(async () => {
+  if (!INIT) { $('hello').textContent = 'Откройте админку из своего бота: напишите ему /admin.'; return; }
+  try {
+    const d = await call('/admin/list', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+    arts = new Set(d.arts.map(a => a.toLowerCase()));
+    $('brands').replaceChildren(...d.brands.map(b => el('option', {value:b})));
+    $('hello').textContent = 'Сейчас в таблице товаров: ' + d.arts.length;
+    $('app').hidden = $('bar').hidden = false; drawPer(); drawCommon(); drawList();
+  } catch (e) { $('hello').textContent = e.message; }
+})();
+</script>
+</body>
+</html>

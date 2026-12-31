@@ -433,6 +433,7 @@ body{background:#fff}
 #panel .size{position:relative}
 .size em{position:absolute;right:-4px;top:-7px;border-radius:999px;background:#0a7f52;color:#fff;font-style:normal;font-size:10px;font-weight:800;line-height:16px;padding:0 6px;white-space:nowrap}
 #panel .sizes{row-gap:12px;padding-top:4px}
+.about{margin:12px 0 0;font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .nonote{font-size:12px;line-height:1.4;margin:0 0 8px}
 @media(min-width:800px){.grid{grid-template-columns:repeat(4,1fr)}header,#main{max-width:1280px;margin:0 auto}}
 </style>
@@ -553,6 +554,7 @@ async function load() {
     if (!res.ok) throw new Error(res.status);
     const rows = parseCSV(await res.text()), head = rows.shift() || [];
     // колонку ищем по заголовку «Видео», без него берём 12-ю (L)
+    const dcol = head.findIndex(h => /^описание/i.test(h.trim()));
     const vc = head.findIndex(h => /видео|video/i.test(h)), vcol = vc < 0 ? 11 : vc;
     items = rows.filter(r => r[0] && r[1]).map(r => ({
       art:r[0].trim(), name:r[1].trim(), brand:(r[2]||'').trim(), cat:catOf(r[3]),
@@ -561,6 +563,7 @@ async function load() {
       // размер записан дважды («37 37») — значит, таких пар две
       count:v => (r[7]||'').split(/[\s,\/;]+/).filter(x => x === v).length,
       photos:(r[8]||'').split(/[\s,;]+/).filter(p => p && !VFILE.test(p)).map(fixLink),
+      about:dcol < 0 ? '' : (r[dcol]||'').trim(),
       video:videoOf(r[vcol]) || videoOf((r[8]||'').split(/[\s,;]+/).find(p => VFILE.test(p))),
       tags:(r[9]||'').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
       stock:!/^(нет|no|0)$/i.test((r[10]||'да').trim())
@@ -1143,6 +1146,7 @@ function openItem(i) {
       (allSizes(i).length > i.sizes.length ? '<div class="muted nonote">Зачёркнутых размеров сейчас нет. Нажмите на нужный, и бот сообщит, когда он появится.</div>' : '') + '<div class="hint" id="hint" hidden></div>' +
       '<details class="stable"><summary>📏 Таблица размеров этой модели</summary><table><tr><th>Размер EU</th><th>Длина стельки</th></tr>' +
       i.sizes.map(v => '<tr><td>' + esc(v) + '</td><td>' + (cm(v) || 'уточняйте') + '</td></tr>').join('') + '</table></details>' : '') +
+    (i.about ? '<p class="about">' + esc(i.about) + '</p>' : '') +
     '<div class="muted code">Код модели: ' + esc(i.art) + '</div>' +
     '<div class="pbonus" id="pbox"></div>' +
     '<button class="btn big out" id="nosize">Нет нужного размера — спросить</button>' +
