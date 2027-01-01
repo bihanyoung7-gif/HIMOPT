@@ -469,6 +469,7 @@ header.sea{padding-top:0}
 .promo5 em{display:block;font-style:normal;font-size:11.5px;color:#77777d;margin-bottom:2px}
 .deal10{display:block;width:100%;margin:0 0 14px;padding:16px 18px;border:2px solid var(--accent);border-radius:22px;background:#fff;color:#000;font:inherit;text-align:left;cursor:pointer}.deal10 b{display:block;font-size:18px;line-height:1.25;font-weight:900}.deal10 small{display:block;font-size:12.5px;line-height:1.4;color:#66666c}.deal10:active{transform:scale(.98)}
 .pips{display:flex;align-items:center;gap:5px;margin:12px 0}.pips i{flex:1;height:10px;border-radius:5px;background:var(--accent)}.pips u{text-decoration:none;font-size:24px;line-height:1;margin-left:3px}
+.gift{margin:12px 0 0;padding:12px 14px;border:1.5px dashed var(--accent);border-radius:14px;font-size:13.5px;line-height:1.4;text-align:left}.gift.on{border:0;padding:15px 16px;border-radius:18px;background:var(--accent);color:#fff}.gift.on b{display:block;font-size:17px;font-weight:900}.gift.on span{display:block;margin:3px 0 12px;color:#f6dfe3}.askgift{width:100%;border:0;border-radius:12px;padding:12px;background:#fff;color:var(--accent);font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}.hero .gift{margin:0 0 14px}.promo5.over{z-index:45}
 </style>
 </head>
 <body>
@@ -502,7 +503,7 @@ header.sea{padding-top:0}
   <div class="grip"></div>
   <span class="tag">📦 HIM OPT</span>
   <h3 class="ttl">Условия заказа</h3>
-  <p class="rules">🎁 Новым клиентам 100 бонусов на первую покупку.<br>🚚 Доставка из Бишкека.<br>🏬 Самовывоз: Дордой Европа, 1 ряд. Женская обувь: 25, 26, 27 контейнер. Мужская: 29 контейнер.<br>👟 Мужская и женская обувь, цены за пару и за ряд указаны в карточке.<br>📏 Поможем подобрать размер по длине стельки.<br>💳 Оплату обсудим в чате после подтверждения наличия.<br>📦 Сроки и стоимость доставки сообщим после оформления заказа.</p>
+  <p class="rules"><span id="rgift"></span>🎁 Новым клиентам 100 бонусов на первую покупку.<br>🚚 Доставка из Бишкека.<br>🏬 Самовывоз: Дордой Европа, 1 ряд. Женская обувь: 25, 26, 27 контейнер. Мужская: 29 контейнер.<br>👟 Мужская и женская обувь, цены за пару и за ряд указаны в карточке.<br>📏 Поможем подобрать размер по длине стельки.<br>💳 Оплату обсудим в чате после подтверждения наличия.<br>📦 Сроки и стоимость доставки сообщим после оформления заказа.</p>
   <div class="two"><button class="btn dark" id="tok">Понятно</button><button class="btn out" id="twrite">💬 Написать</button></div>
 </div></div>
 <div class="sheet" id="fsheet"><div class="panel" id="fpanel"></div></div>
@@ -511,7 +512,8 @@ const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSpBQDub3VR0Bhy
 const MANAGER = 'bihanyoung7';
 // реклама акции: уведомление через 5 секунд после входа и карточка в профиле; чтобы выключить, оставьте первую строку пустой: ''
 const PROMO_TITLE = 'Купите 10 пар, 11-я бесплатно';
-const PROMO_TEXT = 'В подарок самая дешёвая пара из заказа или модель из нашего списка';
+const PROMO_TEXT = 'Какие модели можно взять в подарок, уточните у продавца. На цену за ряд акция не действует';
+const GIFT_EVERY = PROMO_TITLE ? 10 : 0; // за каждые 10 пар одна в подарок; такое же число стоит в коде бота
 const BOT_LINK = 'https://t.me/HANINMOVEOPT_BOT';
 const API = 'https://throbbing-poetry-f490him-opt-bot.bihanyoung7.workers.dev';
 const SIZES = [['33','21,5'],['34','22'],['35','22,5'],['36','23'],['37','23,5'],['38','24'],['39','24,5'],['40','25,5'],['41','26'],['42','26,5'],['43','27,5'],['44','28'],['45','29']];
@@ -990,13 +992,26 @@ const priceOf = i => Number(String(i.price).replace(/\D/g, ''));
 const som = n => n.toLocaleString('ru-RU') + ' сом';
 const pairs = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'пара' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'пары' : 'пар');
 function cartLines() { return cart.map(c => ({c, i:items.find(x => x.art === c.art)})).filter(l => l.i && (!l.c.size || l.i.sizes.includes(l.c.size))); }
+// подарок выбирает продавец, поэтому сумму не меняем, а только сообщаем
+const giftOf = qty => ({n:GIFT_EVERY ? Math.floor(qty / GIFT_EVERY) : 0, need:GIFT_EVERY ? GIFT_EVERY - qty % GIFT_EVERY : 0});
+const giftName = g => g.n === 1 ? '11-я пара бесплатно' : pairs(g.n) + ' бесплатно';
+const askGift = qty => write('Здравствуйте! Я собираю заказ, в нём ' + pairs(qty) + '. Какие модели можно взять в подарок по акции «10 + 1»?');
+const giftBox = (g, qty) => g.n ? '<div class="gift on"><b>🎁 ' + giftName(g) + '</b><span>Какие модели можно взять в подарок, уточните у продавца</span><button class="askgift" data-qty="' + qty + '">Уточнить у продавца</button></div>' :
+  qty && g.need && g.need <= 5 ? '<div class="gift">🎁 Добавьте ещё ' + (g.need === 1 ? 'одну пару' : pairs(g.need)) + ', и 11-ю получите бесплатно</div>' : '';
 function cartSum() {
-  const lines = cartLines();
-  return {lines, qty:lines.reduce((n, l) => n + l.c.qty, 0), total:lines.reduce((n, l) => n + priceOf(l.i) * l.c.qty, 0)};
+  const lines = cartLines(), qty = lines.reduce((n, l) => n + l.c.qty, 0);
+  return {lines, gift:giftOf(qty), qty, total:lines.reduce((n, l) => n + priceOf(l.i) * l.c.qty, 0)};
 }
-function saveCart() { try { localStorage.setItem('cart', JSON.stringify(cart)); } catch (e) {} updateCart(); }
+function saveCart() {
+  const was = giftSeen;
+  try { localStorage.setItem('cart', JSON.stringify(cart)); } catch (e) {}
+  updateCart();
+  if (giftSeen > was) { const {qty, gift} = cartSum(); push('Поздравляем! ' + giftName(gift), 'Нажмите, чтобы уточнить у продавца, какие модели доступны', () => askGift(qty), true); }
+}
+let giftSeen = 0;
 function updateCart() {
-  const {qty, total} = cartSum();
+  const {qty, total, gift} = cartSum();
+  giftSeen = gift.n;
   $('bag').innerHTML = BAG + (qty ? '<span>' + som(total) + '</span><em>' + qty + '</em>' : '');
   $('bag').classList.toggle('full', !!qty);
   $('count').classList.toggle('hide', !!qty);
@@ -1086,7 +1101,7 @@ function showAdded(i, size) {
 function openCart() { drawCart(); openSheet('csheet'); }
 const closeCart = () => closeSheet('csheet');
 function drawCart() {
-  const {lines, qty, total} = cartSum();
+  const {lines, qty, total, gift} = cartSum();
   const off = bonus ? Math.min(bonus.bonus, Math.floor(total * 0.2)) : 0;
   const used = useBonus ? off : 0;
   $('cpanel').innerHTML = '<div class="grip"></div><h3 class="ttl">🛒 Корзина</h3>' + (!qty
@@ -1095,6 +1110,7 @@ function drawCart() {
         '<div class="txt"><div class="cname">' + esc(fullName(l.i, l.c.color)) + '</div><div class="muted">арт. ' + esc(l.i.art) + (l.c.size ? ' · размер ' + esc(l.c.size) + ' EU' : '') + '</div>' +
         '<div class="price">' + som(priceOf(l.i) * l.c.qty) + '</div><div class="muted">(' + som(priceOf(l.i)) + ' × ' + l.c.qty + ')</div></div>' +
         '<div class="qty"><button class="minus">−</button><b>' + l.c.qty + '</b><button class="plus">+</button></div><button class="rm" aria-label="Убрать">×</button></div>').join('') +
+      giftBox(gift, qty) +
       '<div class="sum"><span><b>Итого</b> <small>цены за пару</small></span><strong>' + som(total - used) + '</strong></div>' +
       (off > 0 ? bonusBox(total, off) : '') +
       '<button class="btn big dark" id="corder">Оформить заказ</button><button class="btn big out" id="cgo">Продолжить покупки</button>');
@@ -1129,12 +1145,13 @@ function openCheckout(list, fromCart) {
     draftComment = $('ocomment').value;
     try { localStorage.setItem('form', JSON.stringify(f)); } catch (e) {}
   };
+  const count = list.reduce((n, l) => n + l.qty, 0), gift = giftOf(count);
   const total = list.reduce((n, l) => n + priceOf(l.i) * l.qty, 0);
   const off = () => bonus ? Math.min(bonus.bonus, Math.floor(total * 0.2)) : 0;
   const field = (id, label, ph, extra) => '<label class="flab">' + label + '</label><input class="inp" id="o' + id + '" placeholder="' + ph + '" value="' + esc(f[id]) + '" ' + (extra || '') + '>';
   const opts = (id, arr) => '<div class="opts" data-f="' + id + '">' + arr.map(x => '<button class="opt' + (f[id] === x ? ' on' : '') + '">' + x + '</button>').join('') + '</div>';
   $('opanel').innerHTML = '<div class="phead"><div class="grip"></div></div><h3 class="ttl">Оформление заказа</h3>' +
-    list.map(l => '<div class="oline"><span>' + esc(fullName(l.i, l.color)) + ' · арт. ' + esc(l.i.art) + (l.size ? ' · ' + esc(l.size) + ' EU' : '') + ' × ' + l.qty + '</span><b>' + som(priceOf(l.i) * l.qty) + '</b></div>').join('') +
+    list.map(l => '<div class="oline"><span>' + esc(fullName(l.i, l.color)) + ' · арт. ' + esc(l.i.art) + (l.size ? ' · ' + esc(l.size) + ' EU' : '') + ' × ' + l.qty + '</span><b>' + som(priceOf(l.i) * l.qty) + '</b></div>').join('') + (gift.n ? '<div class="gift">🎁 ' + giftName(gift) + '. Модель согласуем с вами в чате</div>' : '') +
     field('name', 'Имя и фамилия', 'Ваше имя') + field('phone', 'Телефон', '+996 700 123 456', 'type="tel"') +
     '<label class="flab">Доставка</label>' + opts('delivery', DELIVERY) +
     '<label class="flab">Оплата</label>' + opts('pay', PAYMENT) +
@@ -1175,6 +1192,7 @@ function openCheckout(list, fromCart) {
     ['name','phone','address','promo','comment'].forEach(k => f[k] = $('o' + k).value.trim());
     if (!f.name || f.phone.replace(/\D/g, '').length < 9) { $('oerr').textContent = 'Напишите имя и телефон'; return; }
     if (f.delivery !== 'Самовывоз' && !f.address) { $('oerr').textContent = 'Напишите город и адрес доставки'; return; }
+    if (list.length > 40) { $('oerr').textContent = 'В одном заказе помещается 40 строк. Разделите его на два'; return; }
     $('oerr').textContent = '';
     try { localStorage.setItem('form', JSON.stringify(f)); } catch (e) {}
     const p = findPromo(f.promo);
@@ -1198,7 +1216,7 @@ function openCheckout(list, fromCart) {
     done();
     if (sent && p) bonus.promos = myPromos().filter(x => x !== p);
     if (sent) {
-      $('opanel').innerHTML = '<div class="phead"><div class="grip"></div></div><div class="hero"><div class="okbox"><svg class="ok" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="42"/><path d="M29 50 42 63 68 36"/></svg></div><h3>Заказ отправлен</h3><p>Мы напишем вам в Telegram, подтвердим наличие и подскажем, как оплатить.</p><button class="btn" id="ook">Понятно</button></div>';
+      $('opanel').innerHTML = '<div class="phead"><div class="grip"></div></div><div class="hero"><div class="okbox"><svg class="ok" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="42"/><path d="M29 50 42 63 68 36"/></svg></div><h3>Заказ отправлен</h3><p>Мы напишем вам в Telegram, подтвердим наличие и подскажем, как оплатить.</p>' + (gift.n ? giftBox(gift, count) : '') + '<button class="btn" id="ook">Понятно</button></div>';
       $('ook').onclick = () => closeSheet('osheet');
       $('opanel').scrollTop = 0;
       dragClose('osheet');
@@ -1208,7 +1226,7 @@ function openCheckout(list, fromCart) {
       closeSheet('osheet');
       write('Здравствуйте! Хочу оформить заказ:\n' + order.items.map((x, n) => (n + 1) + '. ' + x.name + ', арт. ' + x.art + (x.size ? ', размер ' + x.size : '') + ' × ' + x.qty).join('\n') +
         '\nИтого: ' + som(order.total) + (used ? ' (списать ' + used + ' бонусов)' : '') + '\n' + f.name + ', ' + f.phone + '\n' + f.delivery + (f.address ? ', ' + f.address : '') + '\nОплата: ' + f.pay +
-        (f.promo ? '\nПромокод: ' + f.promo : '') + (f.comment ? '\n' + f.comment : '') + (bonus ? '\nМой код: ' + bonus.id : ''));
+        (gift.n ? '\nПо акции 10 + 1 мне положено в подарок: ' + pairs(gift.n) : '') + (f.promo ? '\nПромокод: ' + f.promo : '') + (f.comment ? '\n' + f.comment : '') + (bonus ? '\nМой код: ' + bonus.id : ''));
     }
   };
 }
@@ -1462,18 +1480,24 @@ $('osheet').onclick = e => { if (e.target.id === 'osheet') closeSheet('osheet');
 $('sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet('sheet'); };
 $('fsheet').onclick = e => { if (e.target.id === 'fsheet') { closeSheet('fsheet'); render(); } };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => goTab(b.dataset.tab));
-// не показываем поверх открытого товара, корзины или оформления: ждём, пока закроют
+// уведомление сверху; over: поверх открытой корзины или товара
+let pushTimer;
+function push(title, text, tap, over) {
+  const box = $('promo5'), hide = () => { clearTimeout(pushTimer); box.classList.remove('on'); };
+  $('p5t').textContent = title; $('p5s').textContent = text;
+  box.classList.toggle('over', !!over); box.classList.add('on'); snd(over ? 'done' : 'size');
+  clearTimeout(pushTimer); pushTimer = setTimeout(hide, 10000);
+  $('p5x').onclick = hide;
+  $('p5go').onclick = () => { hide(); tap(); };
+}
+document.addEventListener('click', e => { const b = e.target.closest('.askgift'); if (b) askGift(Number(b.dataset.qty)); });
+// рекламу не показываем поверх открытого товара, корзины или оформления: ждём, пока закроют
 function showPromo() {
   const a = document.activeElement;
-  if (document.querySelector('.sheet.open') || $('added').classList.contains('on') || (a && /INPUT|TEXTAREA/.test(a.tagName))) { setTimeout(showPromo, 1500); return; }
-  $('p5t').textContent = PROMO_TITLE; $('p5s').textContent = PROMO_TEXT;
-  const hide = () => $('promo5').classList.remove('on');
-  $('promo5').classList.add('on'); snd('size');
-  const timer = setTimeout(hide, 10000);
-  $('p5x').onclick = () => { clearTimeout(timer); hide(); };
-  $('p5go').onclick = () => { clearTimeout(timer); hide(); goTab('catalog'); };
+  if (document.querySelector('.sheet.open') || $('added').classList.contains('on') || $('promo5').classList.contains('on') || (a && /INPUT|TEXTAREA/.test(a.tagName))) { setTimeout(showPromo, 1500); return; }
+  push(PROMO_TITLE, PROMO_TEXT, () => goTab('catalog'));
 }
-if (PROMO_TITLE) setTimeout(showPromo, 5000);
+if (PROMO_TITLE) { setTimeout(showPromo, 5000); $('rgift').innerHTML = '🎁 ' + esc(PROMO_TITLE + '. ' + PROMO_TEXT) + '.<br>'; }
 load();
 loadBonus();
 </script>
