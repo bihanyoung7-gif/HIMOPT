@@ -56,6 +56,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut)}label>input,
 #one{position:fixed;inset:0;background:#fff;z-index:15;overflow:auto;padding:12px 12px calc(110px + env(safe-area-inset-bottom,0px))}#one>div{max-width:696px;margin:auto;display:grid;gap:12px}
 .save{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e3e5e9;padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px))}
 .save .g2{max-width:696px;margin:auto;grid-template-columns:1fr 2fr}.save p{text-align:center;font-size:14px;font-weight:700;margin-bottom:6px}
+.tdel{justify-self:start;background:none;color:var(--bad);padding:0 14px;min-height:38px;font-size:14px;font-weight:700}.task{background:#f6f6f8;border-radius:14px;padding:12px;display:grid;gap:10px}.task[hidden]{display:none}.task p{margin:0}.chips.wipe button{background:#fdecec;color:var(--bad)}.chips.wipe button::after{content:'×';margin-left:7px;font-weight:800}.chips.wait{opacity:.5;pointer-events:none}
 .lab{font-weight:800;margin-top:4px}.chips u{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:7px;vertical-align:-3px;box-shadow:0 0 0 1.5px #0002,0 0 0 3px #fff8}
 /* анимации: короткие, без мельтешения */
 button,.pick,.item{transition:transform .16s cubic-bezier(.3,1.6,.5,1),background .2s,color .2s,opacity .2s}
@@ -126,7 +127,44 @@ const parts = v => [...new Set(String(v || '').toLowerCase().split(',').map(t =>
 function learn(key, list) {
   const fresh = list.filter(t => !POOL[key].includes(t));
   if (!fresh.length) return;
-  POOL[key].push(...fresh); document.dispatchEvent(new Event('pool'));
+  POOL[key].push(...fresh);
+  if (key === 'tags' && fresh.filter(t => gone.delete(t)).length) keepGone();
+  document.dispatchEvent(new Event('pool'));
+}
+// удалённые теги не возвращаются; Телеграм хранит этот список в аккаунте хозяина, поэтому он один на всех устройствах
+const gone = new Set();
+const cloud = tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9') ? tg.CloudStorage : null;
+function keepGone() {
+  const v = JSON.stringify([...gone]);
+  try { localStorage.setItem('goneTags', v); } catch (e) {}
+  try { if (cloud) cloud.setItem('goneTags', v); } catch (e) {}
+}
+async function loadGone() {
+  let v = '';
+  try { v = localStorage.getItem('goneTags') || ''; } catch (e) {}
+  if (cloud) { const c = await new Promise(ok => { setTimeout(ok, 1500); try { cloud.getItem('goneTags', (e, x) => ok(e ? '' : x)); } catch (e) { ok(''); } }); if (c) v = c; }
+  try { JSON.parse(v || '[]').forEach(t => gone.add(t)); } catch (e) {}
+  POOL.tags = POOL.tags.filter(t => !gone.has(t));
+}
+const without = (v, t) => String(v || '').split(',').map(x => x.trim()).filter(x => x && parts(x)[0] !== t).join(', ');
+// снимает тег со всех товаров в таблице и убирает его кнопку
+async function killTag(t, step) {
+  const d = await call('/admin/list', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+  if (!d.goods) throw new Error('В таблице старый скрипт. Обновите его и развёртывание.');
+  const list = d.goods.filter(o => parts(o.tags).includes(t));
+  for (let n = 0; n < list.length; n++) {
+    step(n + 1, list.length);
+    const o = list[n], left = without(o.tags, t);
+    const r = await call('/admin/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({art:o.art, set:{tags:left}, was:{tags:o.tags}})});
+    if (!r.row) throw new Error('В Cloudflare стоит старый код бота. Обновите его.');
+    const m = (mine || []).find(x => x.art === o.art); if (m) m.tags = left;
+    if (one && one.art === o.art) one.before.tags = left;
+  }
+  [common, one, ...goods].forEach(o => { if (o && o.tags && parts(o.tags).includes(t)) o.tags = without(o.tags, t); });
+  POOL.tags = POOL.tags.filter(x => x !== t);
+  if (TAGS.includes(t)) { gone.add(t); keepGone(); }
+  document.dispatchEvent(new Event('pool'));
+  return list.length;
 }
 const words = s => String(s).split(/[\s,;]+/).filter(Boolean);
 
@@ -286,25 +324,47 @@ function fields(o, isCommon) {
   // цвета и теги: кнопки плюс строка, куда можно вписать своё
   const many = (key, label, extra) => {
     const line = inp(key, label, extra), i = line.querySelector('input'), w = el('div', {className:'chips'}), made = {};
+    const del = key === 'tags' ? el('button', {type:'button', className:'tdel'}) : null, ask = el('div', {className:'task', hidden:true});
+    let wipe = false;
     const paint = hit => { const have = parts(o[key]); for (const v in made) made[v].className = (have.includes(v) ? 'on' : '') + (hit === v ? ' pop' : ''); };
     const grow = () => {
+      for (const v in made) if (!POOL[key].includes(v)) { made[v].remove(); delete made[v]; }
+      if (document.activeElement !== i) i.value = o[key];
       POOL[key].forEach(v => {
         if (made[v]) return;
         const b = made[v] = el('button', {type:'button'});
         if (COLORS[v] && key === 'colors') b.append(el('u', {style:'background:' + COLORS[v]}));
         b.append(v);
-        b.onclick = () => { const t = parts(o[key]); o[key] = i.value = (t.includes(v) ? t.filter(x => x !== v) : [...t, v]).join(', '); paint(v); };
+        b.onclick = () => { if (wipe) { askKill(v); return; } const t = parts(o[key]); o[key] = i.value = (t.includes(v) ? t.filter(x => x !== v) : [...t, v]).join(', '); paint(v); };
         w.append(b);
       });
       paint();
     };
+    const mode = on => { wipe = on; w.classList.toggle('wipe', on); ask.hidden = true; del.textContent = on ? 'Готово' : 'Удалить ненужные теги'; };
+    const note = (t, bad) => { ask.replaceChildren(el('p', {className:'st ' + (bad ? 'bad' : ''), textContent:t})); ask.hidden = false; };
+    const wipeOut = async v => {
+      if (busy) return;
+      busy = true; w.classList.add('wait'); del.disabled = true; note('Удаляю «' + v + '»…');
+      try { const n = await killTag(v, (a, b) => note('Удаляю «' + v + '»: товар ' + a + ' из ' + b)); note('✓ Тег «' + v + '» удалён' + (n ? '. Снят с товаров: ' + n : '')); snd('done'); }
+      catch (e) { note('Тег удалён не везде. ' + e.message.replace(/^Error: /, ''), true); snd('bad'); }
+      busy = false; w.classList.remove('wait'); del.disabled = false;
+    };
+    const askKill = v => {
+      if (busy) return;
+      const n = (mine || []).filter(x => parts(x.tags).includes(v)).length;
+      if (!n) { wipeOut(v); return; }
+      const yesB = el('button', {type:'button', className:'on', textContent:'Удалить везде'}), no = el('button', {type:'button', textContent:'Оставить'});
+      yesB.onclick = () => wipeOut(v); no.onclick = () => { ask.hidden = true; };
+      ask.replaceChildren(el('p', {textContent:'Тег «' + v + '» стоит у товаров: ' + n + '. Сами товары останутся.'}), el('div', {className:'g2'}, no, yesB)); ask.hidden = false;
+    };
+    if (del) { mode(false); del.onclick = () => { if (!busy) mode(!wipe); }; }
     grow();
     const onPool = () => w.isConnected ? grow() : document.removeEventListener('pool', onPool);
     document.addEventListener('pool', onPool);
     i.addEventListener('input', () => paint());
     i.addEventListener('change', () => { learn(key, parts(o[key])); paint(); });
     i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
-    return [w, line];
+    return del ? [w, ask, del, line] : [w, line];
   };
   box.append(el('p', {className:'lab', textContent:'Цвета, в которых есть эта модель'}), ...many('colors', 'Своего цвета нет в кнопках? Впишите через запятую', {placeholder:'чёрный, коричневый'}));
   box.append(el('p', {className:'lab', textContent:'Теги'}), ...many('tags', 'Новый тег впишите сюда, он станет кнопкой', {placeholder:'зима, евро-мех'}));
@@ -603,7 +663,7 @@ async function saveOne() {
 (async () => {
   if (!INIT) { $('hello').textContent = 'Откройте админку из своего бота: напишите ему /admin.'; return; }
   try {
-    await loadList();
+    await loadGone(); await loadList();
     $('tabs').hidden = false; drawTabs(); drawPer(); drawCommon(); drawList();
   } catch (e) { $('hello').textContent = e.message; }
 })();
