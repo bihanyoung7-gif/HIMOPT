@@ -102,6 +102,7 @@ nav button.on::before{content:'';position:absolute;top:2px;left:50%;width:22px;h
 .order .txt{flex:1;min-width:0}
 .order .acts{display:flex;gap:8px;margin-top:8px}
 .order .btn{padding:7px 12px;font-size:13px}
+.ost{display:inline-block;font-size:12px;font-weight:800;border-radius:9px;padding:4px 9px;margin-bottom:5px;background:#fff3cf;color:#6b4e00}.ost.s-ok{background:#dfeaff;color:#173f8a}.ost.s-paid,.ost.s-sent{background:#dff5e6;color:#14613a}.ost.s-no{background:#f1f1f3;color:#5c5f66}
 .user{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .ava{width:58px;height:58px;flex:none;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;overflow:hidden}
 .ava img{width:100%;height:100%;object-fit:cover}
@@ -535,7 +536,7 @@ async function loadBonus() {
     const res = await fetch(API + '/me', {method:'POST', body:tg.initData});
     if (!res.ok) return;
     bonus = await res.json();
-    if (state.tab === 'profile') render(); else drawStrip();
+    if (state.tab === 'profile' || state.tab === 'orders') render(); else drawStrip();
   } catch (e) {}
 }
 // «мужской», «Муж», «мужские» — всё это одна категория
@@ -801,23 +802,54 @@ function addOrder(i, size) {
   saveOrders();
   if (state.tab === 'orders') render();
 }
+// заказы, которые ушли хозяину в бот: статус приходит оттуда
+const OST = {new:'🟡 Ждёт подтверждения', ok:'🔵 Принят, ждём оплату', paid:'✅ Оплачен', sent:'🚚 Отправлен', no:'❌ Отменён'};
+let hidden = [];
+try { hidden = JSON.parse(localStorage.getItem('hidden') || '[]'); } catch (e) {}
+const myDeals = () => (bonus && bonus.orders || []).filter(d => !hidden.includes(d.id));
+function dealCard(d) {
+  const i = items.find(x => d.items.some(y => y.art === x.art)), live = d.status === 'new' || d.status === 'ok';
+  return '<div class="order deal" data-id="' + d.id + '">' + (i && i.photos[0] ? '<img referrerpolicy="no-referrer" src="' + esc(i.photos[0]) + '" alt="">' : '') +
+    '<div class="txt"><div class="ost s-' + d.status + '">' + OST[d.status] + '</div><div class="name">Заказ №' + d.id + '</div>' +
+    d.items.map(y => '<div class="muted">' + esc(y.name) + (y.size ? ', размер ' + esc(y.size) : '') + (y.qty > 1 ? ' × ' + y.qty : '') + '</div>').join('') +
+    '<div class="price">' + som(d.total) + '</div><div class="acts"><button class="btn dask">Написать</button>' +
+    (live ? '<button class="btn light dno">Отменить заказ</button>' : d.status === 'paid' ? '' : '<button class="btn light dhide">Убрать</button>') + '</div></div></div>';
+}
+function bindDeals(main) {
+  main.querySelectorAll('.deal').forEach(el => {
+    const id = Number(el.dataset.id), no = el.querySelector('.dno'), hide = el.querySelector('.dhide');
+    el.querySelector('.dask').onclick = () => write('Здравствуйте! По заказу №' + id);
+    if (hide) hide.onclick = () => { hidden = [...hidden, id].slice(-100); try { localStorage.setItem('hidden', JSON.stringify(hidden)); } catch (e) {} render(); };
+    if (no) no.onclick = async () => {
+      if (!no.dataset.sure) { no.dataset.sure = '1'; no.textContent = 'Точно отменить?'; setTimeout(() => { no.dataset.sure = ''; no.textContent = 'Отменить заказ'; }, 4000); return; }
+      no.disabled = true;
+      let ok = false;
+      try { const r = await fetch(API + '/cancel', {method:'POST', body:JSON.stringify({initData:tg.initData, id:id})}); ok = r.ok; } catch (e) {}
+      toast(ok ? 'Заказ №' + id + ' отменён' : 'Не получилось отменить. Напишите нам');
+      await loadBonus(); render();
+    };
+  });
+}
 function drawOrders() {
   const main = $('main');
   const head = '<div class="head"><h2>Мои заказы</h2><button class="round" id="refresh" aria-label="Обновить">↻</button></div>';
-  const bind = () => { $('refresh').onclick = e => { e.target.classList.remove('spin'); void e.target.offsetWidth; e.target.classList.add('spin'); setTimeout(load, 600); }; };
-  if (!orders.length) {
+  const bind = () => { $('refresh').onclick = e => { e.target.classList.remove('spin'); void e.target.offsetWidth; e.target.classList.add('spin'); setTimeout(() => { load(); loadBonus(); }, 600); }; };
+  const deals = myDeals();
+  if (!orders.length && !deals.length) {
     main.innerHTML = '<div class="page">' + head + '<div class="hero"><div class="big-ico">📦</div><h3>Здесь появятся ваши заказы</h3>' +
       '<p>Выберите пару в каталоге и нажмите «Заказать». Модель сохранится на этом экране.</p><button class="btn" id="tocat">👟 Перейти в каталог</button></div></div>';
     bind();
     $('tocat').onclick = () => goTab('catalog');
     return;
   }
-  main.innerHTML = '<div class="page">' + head + '<div class="muted">Модели, по которым вы нажимали «Заказать» с этого телефона. Наличие и статус уточняйте в чате.</div>' +
+  main.innerHTML = '<div class="page">' + head + deals.map(dealCard).join('') +
+    (orders.length ? '<div class="muted" style="margin-top:14px">Модели, о которых вы писали в чат. Наличие и статус уточняйте там.</div>' : '') +
     orders.map(o => '<div class="order">' + (o.photo ? '<img referrerpolicy="no-referrer" src="' + esc(o.photo) + '" alt="">' : '') +
       '<div class="txt"><div class="name">' + esc(o.name) + '</div><div class="muted">Арт: ' + esc(o.art) + (o.size ? ' · размер ' + esc(o.size) : '') + ' · ' + new Date(o.time).toLocaleDateString('ru-RU') + '</div>' +
       '<div class="price">' + money(o.price) + '</div><div class="acts"><button class="btn again">Написать ещё раз</button><button class="btn light del">Убрать</button></div></div></div>').join('') + '</div>';
   bind();
-  main.querySelectorAll('.order').forEach((el, k) => {
+  bindDeals(main);
+  main.querySelectorAll('.order:not(.deal)').forEach((el, k) => {
     el.querySelector('.again').onclick = () => write(askText(orders[k]));
     el.querySelector('.del').onclick = () => { orders.splice(k, 1); saveOrders(); render(); };
   });
@@ -852,7 +884,7 @@ function drawProfile() {
     '<div class="user"><div class="ava">' + (u.photo_url ? '<img src="' + esc(u.photo_url) + '" alt="">' : esc([...name][0])) + '</div>' +
     '<div><h2>' + esc(name) + '</h2>' + (u.username ? '<div class="muted">@' + esc(u.username) + '</div>' : '') + '</div></div>' +
     '<div class="stats"><button class="stat" id="sfav"><b>' + items.filter(i => fav.includes(i.art)).length + '</b>в избранном</button>' +
-    '<button class="stat" id="sord"><b>' + orders.length + '</b>в заказах</button></div>' +
+    '<button class="stat" id="sord"><b>' + (orders.length + myDeals().length) + '</b>в заказах</button></div>' +
     '<button class="btn big" id="write">Написать в Телеграм</button><button class="btn big light" id="snd">' + soundText() + '</button>' +
     '<p class="muted">Цены и наличие уточняйте в чате.</p></div>';
   $('apply').onclick = () => { const p = findPromo($('promo').value); $('pmsg').textContent = p ? 'Промокод действует: скидка ' + som(p.amount) + '. Введите его при оформлении заказа.' : $('promo').value.trim() ? 'Такого активного промокода нет' : 'Введите промокод'; };
@@ -866,7 +898,7 @@ function drawProfile() {
 function goTab(t) {
   state.tab = t; render(); window.scrollTo(0, 0);
   jump(document.querySelector('[data-tab="' + t + '"]'));
-  if (t === 'profile') loadBonus();
+  if (t === 'profile' || t === 'orders') loadBonus();
   if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
 }
 
@@ -1091,7 +1123,7 @@ function openCheckout(list, fromCart) {
     const order = {name:f.name, phone:f.phone, delivery:f.delivery, pay:f.pay, address:f.address, promo:f.promo, comment:f.comment, total:total - used - (p ? Math.min(p.amount, total) : 0), bonus:used,
       items:list.map(l => ({name:l.i.name, art:l.i.art, size:l.size || '', qty:l.qty, sum:priceOf(l.i) * l.qty}))};
     const done = () => {
-      list.forEach(l => addOrder(l.i, l.size));
+      if (!sent) list.forEach(l => addOrder(l.i, l.size));
       if (fromCart) { cart = []; saveCart(); }
       useBonus = false; draftComment = ''; render();
     };
@@ -1103,6 +1135,7 @@ function openCheckout(list, fromCart) {
         sent = res.ok && (await res.text()) === 'saved';
       } catch (e) {}
     }
+    if (sent) { await loadBonus(); if (bonus && !bonus.orders) list.forEach(l => addOrder(l.i, l.size)); }
     done();
     if (sent && p) bonus.promos = myPromos().filter(x => x !== p);
     if (sent) {
