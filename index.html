@@ -437,15 +437,38 @@ body{background:#fff}
 .about{margin:12px 0 0;font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .nonote{font-size:12px;line-height:1.4;margin:0 0 8px}
 @media(min-width:800px){.grid{grid-template-columns:repeat(4,1fr)}header,#main{max-width:1280px;margin:0 auto}}
+
+/* шапка по времени года: меняется сама по месяцу */
+header.sea{padding-top:0}
+.hero4{position:relative;margin:0 -12px 10px;padding:12px 12px 14px;overflow:hidden;background:linear-gradient(var(--s1),var(--s2));border-radius:0 0 26px 26px;isolation:isolate}
+.hero4 .land{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;z-index:-2}
+.hero4 .top{margin-bottom:0}.hero4 .count{color:#3d4650;font-weight:600}.hero4 .terms,.hero4 .bag{background:rgba(255,255,255,.86)}
+.hero4 h1{margin:20px 0 3px;font-size:25px;line-height:1.08;font-weight:900;letter-spacing:-.3px;color:#1d2733}
+.hero4 p{margin:0 0 58px;font-size:14px;font-weight:600;color:#33404d}
+.hero4 .search,.hero4 .fbtn{background:rgba(255,255,255,.95);border-color:transparent;box-shadow:0 6px 18px rgba(20,35,50,.14)}
+.hero4.mini{background:none;padding-bottom:2px;margin-bottom:0}.hero4.mini .land,.hero4.mini .fall,.hero4.mini #htext{display:none}.hero4.mini .terms,.hero4.mini .bag{background:#f1f2f4}
+.colors{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.col{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;background:#f1f2f4;color:#000;font:inherit;font-size:14px;font-weight:600;padding:9px 13px 9px 10px;cursor:pointer}.col u{width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.16)}.col.on{box-shadow:inset 0 0 0 2px var(--accent);background:#fff}
+.cdots{display:flex;gap:5px;margin-top:6px}.cdots u{width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.fall{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.fall i{position:absolute;top:-14px;width:var(--w);height:var(--w);left:var(--x);opacity:.9;background:var(--p);border-radius:var(--pr,50%);animation:fall4 var(--d) linear var(--t) infinite}
+@keyframes fall4{to{transform:translate(var(--dx),290px) rotate(260deg)}}
+[data-season=winter]{--s1:#b9d3e6;--s2:#eef5fa;--p:#fff}
+[data-season=spring]{--s1:#f9d9e0;--s2:#fff3ee;--p:#f5a9bd;--pr:70% 0 70% 30%}
+[data-season=summer]{--s1:#8fd0ee;--s2:#fdf0d2;--p:rgba(255,255,255,.75)}
+[data-season=autumn]{--s1:#f3c892;--s2:#fbeeda;--p:#cf6a2c;--pr:80% 0 80% 20%}
+#quick{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:2px 12px 4px;scrollbar-width:none}#quick::-webkit-scrollbar{display:none}#quick>*{flex:none}
+@media(prefers-reduced-motion:reduce){.fall{display:none}}
+@media(min-width:800px){.hero4 .land{left:auto;right:0;width:560px;overflow:visible}.hero4{margin:0 0 12px;padding:16px 24px 20px;border-radius:0 0 30px 30px}.hero4 h1{font-size:34px}}
 </style>
 </head>
 <body>
-<header>
-  <div class="top"><div class="logo">HIM OPT</div><div class="topr"><button class="terms" id="terms">Условия</button><span class="dot"></span><span class="count" id="count"></span><button class="bag" id="bag" aria-label="Корзина"></button></div></div>
+<header class="sea">
+  <div class="hero4" id="hero4"><div class="fall" id="fall"></div><div class="top"><div class="logo">HIM OPT</div><div class="topr"><button class="terms" id="terms">Условия</button><span class="dot"></span><span class="count" id="count"></span><button class="bag" id="bag" aria-label="Корзина"></button></div></div>
+  <div id="htext"></div>
   <div class="row">
     <input class="search" id="q" placeholder="Найти модель или артикул">
     <button class="fbtn" id="fbtn"><span class="fico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.6"/><circle cx="15" cy="16" r="2.6"/></svg></span><span class="ftxt"><b>Фильтры <span id="fn"></span></b><small>размеры и бренды</small></span></button>
-  </div>
+  </div></div>
   <div class="wrap" id="quick"></div>
   <div id="bstrip"></div>
   <div id="brands"></div>
@@ -468,7 +491,7 @@ body{background:#fff}
   <div class="grip"></div>
   <span class="tag">📦 HIM OPT</span>
   <h3 class="ttl">Условия заказа</h3>
-  <p class="rules">🎁 Новым клиентам 100 бонусов на первую покупку.<br>🚚 Доставка из Бишкека.<br>🏬 Самовывоз: Дордой Европа, 1 ряд, 25 павильон.<br>👟 Мужская и женская обувь, цены за пару и за ряд указаны в карточке.<br>📏 Поможем подобрать размер по длине стельки.<br>💳 Оплату обсудим в чате после подтверждения наличия.<br>📦 Сроки и стоимость доставки сообщим после оформления заказа.</p>
+  <p class="rules">🎁 Новым клиентам 100 бонусов на первую покупку.<br>🚚 Доставка из Бишкека.<br>🏬 Самовывоз: Дордой Европа, 1 ряд. Женская обувь: 25, 26, 27 контейнер. Мужская: 29 контейнер.<br>👟 Мужская и женская обувь, цены за пару и за ряд указаны в карточке.<br>📏 Поможем подобрать размер по длине стельки.<br>💳 Оплату обсудим в чате после подтверждения наличия.<br>📦 Сроки и стоимость доставки сообщим после оформления заказа.</p>
   <div class="two"><button class="btn dark" id="tok">Понятно</button><button class="btn out" id="twrite">💬 Написать</button></div>
 </div></div>
 <div class="sheet" id="fsheet"><div class="panel" id="fpanel"></div></div>
@@ -541,6 +564,18 @@ async function loadBonus() {
 }
 // «мужской», «Муж», «мужские» — всё это одна категория
 const catOf = v => { v = String(v || '').trim().toLowerCase(); return /^муж/.test(v) ? 'мужские' : /^жен/.test(v) ? 'женские' : /^уни/.test(v) ? 'унисекс' : v; };
+// цвета: из столбца «Цвета», а если он пустой, из названия: «Сапоги (черный)»
+const COLORS = {'чёрный':'#16161a','коричневый':'#6b4226','бежевый':'#dcc3a1','белый':'#ffffff','молочный':'#f6efe0','серый':'#8d9095','бордовый':'#7a1f32','красный':'#d3242f','розовый':'#f2a3b8','синий':'#22407f','голубой':'#8fc3ea','зелёный':'#2f7d4f','хаки':'#6b6b3f','жёлтый':'#f4cf3a','рыжий':'#c8692b','золотой':'#d4af58','серебристый':'#c9ced6'};
+const normColor = v => v.trim().toLowerCase().replace(/^черный$/, 'чёрный').replace(/^зеленый$/, 'зелёный').replace(/^желтый$/, 'жёлтый');
+const inName = name => { const m = /\(([^)]+)\)\s*$/.exec(name), c = m && normColor(m[1]); return c && COLORS[c] ? c : ''; };
+const baseName = i => (i.brand + '|' + (inName(i.name) ? i.name.replace(/\s*\([^)]+\)\s*$/, '') : i.name)).toLowerCase().replace(/ё/g, 'е');
+// та же модель в других цветах, отдельными карточками
+function twins(i) {
+  const seen = [...i.colors];
+  return !i.colors.length ? [] : items.filter(x => x !== i && x.colors.length && (x.base ??= baseName(x)) === (i.base ??= baseName(i))).flatMap(x => x.colors.filter(c => !seen.includes(c) && seen.push(c)).map(c => ({c, i:x})));
+}
+const dot = c => '<u style="background:' + (COLORS[c] || 'linear-gradient(135deg,#f2a3b8,#f4cf3a,#8fc3ea)') + '"></u>';
+const fullName = (i, color) => i.name + (color && inName(i.name) !== color ? ', ' + color : '');
 // обычная сетка категории: размер, которого нет в таблице, показываем зачёркнутым
 const RANGE = {'мужские':[40, 45], 'женские':[36, 40], 'унисекс':[36, 45]};
 function allSizes(i) {
@@ -556,6 +591,7 @@ async function load() {
     const rows = parseCSV(await res.text()), head = rows.shift() || [];
     // колонку ищем по заголовку «Видео», без него берём 12-ю (L)
     const dcol = head.findIndex(h => /^описание/i.test(h.trim()));
+    const ccol = head.findIndex(h => /^цвет/i.test(h.trim()));
     const vc = head.findIndex(h => /видео|video/i.test(h)), vcol = vc < 0 ? 11 : vc;
     items = rows.filter(r => r[0] && r[1]).map(r => ({
       art:r[0].trim(), name:r[1].trim(), brand:(r[2]||'').trim(), cat:catOf(r[3]),
@@ -565,10 +601,12 @@ async function load() {
       count:v => (r[7]||'').split(/[\s,\/;]+/).filter(x => x === v).length,
       photos:(r[8]||'').split(/[\s,;]+/).filter(p => p && !VFILE.test(p)).map(fixLink),
       about:dcol < 0 ? '' : (r[dcol]||'').trim(),
+      colors:[...new Set((ccol < 0 ? '' : r[ccol]||'').split(',').map(normColor).filter(Boolean))],
       video:videoOf(r[vcol]) || videoOf((r[8]||'').split(/[\s,;]+/).find(p => VFILE.test(p))),
       tags:(r[9]||'').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
       stock:!/^(нет|no|0)$/i.test((r[10]||'да').trim())
     })).filter(i => i.stock);
+    items.forEach(i => { if (!i.colors.length && inName(i.name)) i.colors = [inName(i.name)]; });
   } catch (e) {
     $('main').innerHTML = '<div class="empty">Не удалось загрузить каталог. Откройте ещё раз.</div>';
     return;
@@ -602,7 +640,7 @@ function matched() {
     if (!state.tags.every(t => i.tags.includes(t))) return false;
     if (state.brands.length && !state.brands.includes(i.brand)) return false;
     if (state.sizes.length && !state.sizes.some(s => i.sizes.includes(s))) return false;
-    return !q || (i.name + ' ' + i.art + ' ' + i.brand).toLowerCase().includes(q);
+    return !q || (i.name + ' ' + i.art + ' ' + i.brand + ' ' + i.colors.join(' ')).toLowerCase().includes(q);
   });
 }
 function chip(wrap, html, on, cls, click) {
@@ -634,6 +672,7 @@ function drawStrip() {
 function drawHeader() {
   drawStrip();
   const q = $('quick'), br = $('brands'), left = br.scrollLeft;
+  const qleft = q.scrollLeft;
   q.innerHTML = ''; br.innerHTML = '';
   const sel = document.createElement('select');
   sel.className = 'sort' + (state.sort ? ' on' : ''); sel.setAttribute('aria-label', 'Сортировка');
@@ -645,7 +684,7 @@ function drawHeader() {
   CATS.filter(c => c.toLowerCase() !== 'унисекс').forEach(c => chip(q, label(c, c), state.cat === c, '', () => { setCat(c); render(); }));
   tagList().forEach(t => chip(q, label(t, cap(t)), state.tags.includes(t), '', () => { state.tags = flip(state.tags, t); render(); }));
   brandList().forEach(b => chip(br, esc(b) + num(i => i.brand === b), state.brands.includes(b), 'brand', () => { state.brands = flip(state.brands, b); render(); }));
-  br.scrollLeft = left;
+  br.scrollLeft = left; q.scrollLeft = qleft;
 }
 function strip(i, withVideo) {
   const v = withVideo && i.video, n = i.photos.length + (v ? 1 : 0);
@@ -738,6 +777,7 @@ function render() {
   const own = state.tab === 'orders' || state.tab === 'profile';
   ['quick','bstrip','brands'].forEach(id => $(id).style.display = state.tab === 'catalog' ? '' : 'none');
   document.querySelector('.row').style.display = state.tab === 'catalog' ? '' : 'none';
+  $('hero4').classList.toggle('mini', state.tab !== 'catalog');
   if (own) $('count').textContent = models(items.length);
   favCount();
   updateCart();
@@ -751,7 +791,7 @@ function render() {
   if (!list.length) { main.innerHTML = '<div class="empty">' + (state.tab === 'fav' ? 'В избранном пока пусто' : 'Ничего не найдено') + '</div>'; return; }
   main.innerHTML = '<div class="grid">' + list.map(i =>
     '<div class="card"><div class="pic">' + strip(i) + badges(i) + heart(i.art) + '</div>' +
-    '<div class="info"><div class="brandname">' + esc(i.brand) + '</div><div class="name">' + esc(i.name) + '</div><div class="price">' + money(i.price) + '</div></div></div>'
+    '<div class="info"><div class="brandname">' + esc(i.brand) + '</div><div class="name">' + esc(i.name) + '</div>' + (i.colors.length + twins(i).length > 1 ? '<div class="cdots">' + [...i.colors, ...twins(i).map(x => x.c)].slice(0, 6).map(dot).join('') + '</div>' : '') + '<div class="price">' + money(i.price) + '</div></div></div>'
   ).join('') + '</div>';
   main.querySelectorAll('.card').forEach((card, k) => {
     const i = list[k];
@@ -926,7 +966,7 @@ function openShared() {
   if (i) openItem(i);
 }
 let cart = [], useBonus = false;
-try { cart = JSON.parse(localStorage.getItem('cart') || '[]').map(c => ({art:c.art, size:c.size || null, qty:c.qty || 1})); } catch (e) {}
+try { cart = JSON.parse(localStorage.getItem('cart') || '[]').map(c => ({art:c.art, size:c.size || null, qty:c.qty || 1, color:c.color || ''})); } catch (e) {}
 const priceOf = i => Number(String(i.price).replace(/\D/g, ''));
 const som = n => n.toLocaleString('ru-RU') + ' сом';
 const pairs = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'пара' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'пары' : 'пар');
@@ -1033,7 +1073,7 @@ function drawCart() {
   $('cpanel').innerHTML = '<div class="grip"></div><h3 class="ttl">🛒 Корзина</h3>' + (!qty
     ? '<div class="cempty">Корзина пуста.<br>Выберите размер в карточке и нажмите «В корзину».</div><div class="sum"><span><b>Итого</b> <small>цены за пару</small></span><strong>0 сом</strong></div><button class="btn big dark" disabled>Оформить заказ</button><button class="btn big out" id="cgo">Продолжить покупки</button>'
     : lines.map(l => '<div class="order citem">' + (l.i.photos[0] ? '<img referrerpolicy="no-referrer" src="' + esc(l.i.photos[0]) + '" alt="">' : '') +
-        '<div class="txt"><div class="cname">' + esc(l.i.name) + '</div><div class="muted">арт. ' + esc(l.i.art) + (l.c.size ? ' · размер ' + esc(l.c.size) + ' EU' : '') + '</div>' +
+        '<div class="txt"><div class="cname">' + esc(fullName(l.i, l.c.color)) + '</div><div class="muted">арт. ' + esc(l.i.art) + (l.c.size ? ' · размер ' + esc(l.c.size) + ' EU' : '') + '</div>' +
         '<div class="price">' + som(priceOf(l.i) * l.c.qty) + '</div><div class="muted">(' + som(priceOf(l.i)) + ' × ' + l.c.qty + ')</div></div>' +
         '<div class="qty"><button class="minus">−</button><b>' + l.c.qty + '</b><button class="plus">+</button></div><button class="rm" aria-label="Убрать">×</button></div>').join('') +
       '<div class="sum"><span><b>Итого</b> <small>цены за пару</small></span><strong>' + som(total - used) + '</strong></div>' +
@@ -1048,7 +1088,7 @@ function drawCart() {
     el.querySelector('.rm').onclick = () => { cart = cart.filter(x => x !== c); saveCart(); drawCart(); };
   });
   if (off > 0) $('cuse').onclick = () => { useBonus = !useBonus; drawCart(); };
-  $('corder').onclick = () => { $('csheet').classList.remove('open'); openCheckout(lines.map(l => ({i:l.i, size:l.c.size, qty:l.c.qty})), true); };
+  $('corder').onclick = () => { $('csheet').classList.remove('open'); openCheckout(lines.map(l => ({i:l.i, size:l.c.size, qty:l.c.qty, color:l.c.color})), true); };
 }
 function bonusBox(total, off) {
   return '<div class="pbonus cb"><div><b>🟡 ' + (useBonus ? 'Бонусами: −' + off : 'У вас ' + bonus.bonus + ' бонусов') + '</b><small>' +
@@ -1075,7 +1115,7 @@ function openCheckout(list, fromCart) {
   const field = (id, label, ph, extra) => '<label class="flab">' + label + '</label><input class="inp" id="o' + id + '" placeholder="' + ph + '" value="' + esc(f[id]) + '" ' + (extra || '') + '>';
   const opts = (id, arr) => '<div class="opts" data-f="' + id + '">' + arr.map(x => '<button class="opt' + (f[id] === x ? ' on' : '') + '">' + x + '</button>').join('') + '</div>';
   $('opanel').innerHTML = '<div class="phead"><div class="grip"></div></div><h3 class="ttl">Оформление заказа</h3>' +
-    list.map(l => '<div class="oline"><span>' + esc(l.i.name) + ' · арт. ' + esc(l.i.art) + (l.size ? ' · ' + esc(l.size) + ' EU' : '') + ' × ' + l.qty + '</span><b>' + som(priceOf(l.i) * l.qty) + '</b></div>').join('') +
+    list.map(l => '<div class="oline"><span>' + esc(fullName(l.i, l.color)) + ' · арт. ' + esc(l.i.art) + (l.size ? ' · ' + esc(l.size) + ' EU' : '') + ' × ' + l.qty + '</span><b>' + som(priceOf(l.i) * l.qty) + '</b></div>').join('') +
     field('name', 'Имя и фамилия', 'Ваше имя') + field('phone', 'Телефон', '+996 700 123 456', 'type="tel"') +
     '<label class="flab">Доставка</label>' + opts('delivery', DELIVERY) +
     '<label class="flab">Оплата</label>' + opts('pay', PAYMENT) +
@@ -1121,7 +1161,7 @@ function openCheckout(list, fromCart) {
     const p = findPromo(f.promo);
     const used = useBonus && !p ? off() : 0;
     const order = {name:f.name, phone:f.phone, delivery:f.delivery, pay:f.pay, address:f.address, promo:f.promo, comment:f.comment, total:total - used - (p ? Math.min(p.amount, total) : 0), bonus:used,
-      items:list.map(l => ({name:l.i.name, art:l.i.art, size:l.size || '', qty:l.qty, sum:priceOf(l.i) * l.qty}))};
+      items:list.map(l => ({name:fullName(l.i, l.color), art:l.i.art, size:l.size || '', qty:l.qty, sum:priceOf(l.i) * l.qty}))};
     const done = () => {
       if (!sent) list.forEach(l => addOrder(l.i, l.size));
       if (fromCart) { cart = []; saveCart(); }
@@ -1156,7 +1196,8 @@ function openCheckout(list, fromCart) {
 
 const BAG = '<svg class="shi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 3.5h2.8l2.4 11.2h10.6l2.2-8H6.2"/><circle cx="9.3" cy="19.3" r="1.5"/><circle cx="17" cy="19.3" r="1.5"/></svg>';
 function openItem(i) {
-  let chosen = null;
+  let chosen = null, color = i.colors.length === 1 ? i.colors[0] : '';
+  const other = twins(i);
   const seen = recent.filter(a => a !== i.art).map(a => items.find(x => x.art === a)).filter(Boolean).slice(0, 10);
   recent = [i.art, ...recent.filter(a => a !== i.art)].slice(0, 20);
   try { localStorage.setItem('recent', JSON.stringify(recent)); } catch (e) {}
@@ -1173,6 +1214,9 @@ function openItem(i) {
     (tags ? '<div class="ptags">' + tags + '</div>' : '') +
     '<div class="pprice" id="pp"></div><div class="using" id="using" hidden></div>' +
     (money(i.rowPrice) ? '<div class="muted"><b>' + money(i.rowPrice) + '</b> за пару, если берёте ряд' + (Number(i.rowQty) ? '<br>Ряд, ' + pairs(Number(i.rowQty)) + ': <b>' + som(Number(String(i.rowPrice).replace(/\D/g, '')) * Number(i.rowQty)) + '</b>' : '') + '</div>' : '') +
+    (i.colors.length > 1 || other.length ? '<div class="stitle" id="ctitle">' + (i.colors.length > 1 ? 'Выберите цвет:' : 'Цвет:') + '</div><div class="colors">' +
+      i.colors.map(c => '<button class="col' + (c === color ? ' on' : '') + '" data-c="' + esc(c) + '">' + dot(c) + esc(c) + '</button>').join('') +
+      other.map((x, n) => '<button class="col" data-t="' + n + '">' + dot(x.c) + esc(x.c) + '</button>').join('') + '</div>' : '') +
     (i.sizes.length ? '<div class="stitle">Выберите размер (EUR):</div><div class="sizes">' +
       allSizes(i).map(v => i.sizes.includes(v) ? '<div class="size" data-s="' + esc(v) + '"><b>' + esc(v) + '</b><small>' + cm(v) + '</small>' + (i.count(v) > 1 ? '<em>' + pairs(i.count(v)) + '</em>' : '') + '</div>' :
         '<div class="size no" data-s="' + esc(v) + '"><b>' + esc(v) + '</b><small>нет</small></div>').join('') + '</div>' +
@@ -1199,6 +1243,13 @@ function openItem(i) {
   // пока видно фото, полоска лежит прямо на нём; ниже у неё белый фон
   const bar = $('panel').querySelector('.phead'), gal = $('panel').querySelector('.gal');
   $('panel').onscroll = () => bar.classList.toggle('solid', $('panel').scrollTop > gal.offsetHeight - 34);
+  const cols = [...$('panel').querySelectorAll('.col[data-c]')];
+  if (cols.length > 1) cols.forEach(b => b.onclick = () => { color = b.dataset.c; cols.forEach(x => x.classList.toggle('on', x === b)); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
+  $('panel').querySelectorAll('.col[data-t]').forEach(b => b.onclick = () => openItem(other[b.dataset.t].i));
+  const noColor = () => {
+    if (color || i.colors.length < 2) return false;
+    toast('Сначала выберите цвет'); $('ctitle').scrollIntoView({behavior:'smooth', block:'center'}); return true;
+  };
   $('panel').querySelectorAll('.size.no').forEach(el => el.onclick = () => openNotify(i, el.dataset.s));
   const els = [...$('panel').querySelectorAll('.size:not(.no)')];
   els.forEach(el => el.onclick = () => {
@@ -1249,17 +1300,19 @@ function openItem(i) {
   $('nosize').onclick = () => write('Здравствуйте! Нет нужного размера: ' + about() + '. Есть ли другие размеры?' + (bonus ? ' Мой код: ' + bonus.id : ''));
   $('notify').onclick = () => openNotify(i);
   $('ask').onclick = () => {
+    if (noColor()) return;
     if (i.sizes.length && !chosen) { toast('Сначала выберите размер'); const t = $('panel').querySelector('.stitle'); if (t) t.scrollIntoView({behavior:'smooth', block:'center'}); return; }
     $('sheet').classList.remove('open');
-    openCheckout([{i:i, size:chosen, qty:1}], false);
+    openCheckout([{i:i, size:chosen, qty:1, color:color}], false);
   };
   $('mgr').onclick = () => write('Здравствуйте! Вопрос по модели ' + about() + (bonus ? '. Мой код: ' + bonus.id : ''));
   function paintCart() { $('cart').innerHTML = BAG + ' В корзину' + (chosen ? ' · ' + esc(chosen) : ''); $('cart').classList.toggle('glass', !!chosen); }
   paintCart();
   $('cart').onclick = () => {
+    if (noColor()) return;
     if (i.sizes.length && !chosen) { toast('Сначала выберите размер'); const t = $('panel').querySelector('.stitle'); if (t) t.scrollIntoView({behavior:'smooth', block:'center'}); return; }
-    const c = cart.find(x => x.art === i.art && x.size === chosen);
-    if (c) c.qty++; else cart.push({art:i.art, size:chosen, qty:1});
+    const c = cart.find(x => x.art === i.art && x.size === chosen && (x.color || '') === color);
+    if (c) c.qty++; else cart.push({art:i.art, size:chosen, qty:1, color:color});
     saveCart(); snd('cart');
     showAdded(i, chosen);
     $('cart').classList.remove('pop'); void $('cart').offsetWidth; $('cart').classList.add('pop');
@@ -1322,6 +1375,32 @@ function openFilters() {
   $('freset').onclick = () => { Object.assign(state, {cat:'Все', tags:[], brands:[], sizes:[], q:''}); $('q').value = ''; closeSheet('fsheet'); render(); };
   openSheet('fsheet');
 }
+// ===== времена года: одни и те же горы, меняется погода =====
+const SEASONS = {
+  winter:{t:'Тёплая обувь<br>на зиму', p:'Сапоги и ботинки для холодов', far:'#d3e2ed', cap:'#ffffff', mid:'#c4d7e5', near:'#ffffff', tree:'#4d7087', snow:1, n:22, w:[3,7]},
+  spring:{t:'Весенняя<br>коллекция', p:'Лёгкие пары на каждый день', far:'#cfc4dc', cap:'#ffffff', mid:'#b7d3a4', near:'#8fc07c', tree:'#ef9fb5', n:12, w:[7,11]},
+  summer:{t:'Летняя обувь<br>уже здесь', p:'Босоножки, сланцы, кеды', far:'#8fb0cc', cap:'#f4f9fc', mid:'#3fa3c4', near:'#7dbb62', tree:'#3f8a50', sun:1, n:0, w:[0,0]},
+  autumn:{t:'Осенняя<br>коллекция', p:'Ботинки и полусапожки', far:'#c9a894', cap:'#fff6ea', mid:'#dd9a4e', near:'#c8742f', tree:'#a8431f', n:12, w:[8,12]}
+};
+function drawSeason() {
+  const m = new Date().getMonth(), q = new URLSearchParams(location.search).get('season');
+  const k = SEASONS[q] ? q : m < 2 || m === 11 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn', c = SEASONS[k];
+  document.body.dataset.season = k;
+  $('htext').innerHTML = '<h1>' + c.t + '</h1><p>' + c.p + '</p>';
+  const fir = (x, y, h) => '<path d="M' + x + ' ' + (y - h) + 'l' + h * .17 + ' ' + h * .36 + 'h-' + h * .08 + 'l' + h * .17 + ' ' + h * .32 + 'h-' + h * .08 + 'l' + h * .18 + ' ' + h * .32 + 'h-' + h * .72 + 'l' + h * .18 + '-' + h * .32 + 'h-' + h * .08 + 'l' + h * .17 + '-' + h * .32 + 'h-' + h * .08 + 'z"/>';
+  const round = (x, y, h) => '<path d="M' + x + ' ' + y + 'v-' + h * .5 + '" stroke="#7b5a48" stroke-width="2.4"/><circle cx="' + x + '" cy="' + (y - h * .68) + '" r="' + h * .34 + '"/><circle cx="' + (x - h * .2) + '" cy="' + (y - h * .5) + '" r="' + h * .22 + '"/><circle cx="' + (x + h * .21) + '" cy="' + (y - h * .52) + '" r="' + h * .23 + '"/>';
+  const tree = k === 'winter' || k === 'summer' ? fir : round;
+  const land = '<svg class="land" viewBox="0 0 390 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+    (c.sun ? '<circle cx="318" cy="84" r="25" fill="#ffd257"/><circle cx="318" cy="84" r="37" fill="#ffd257" opacity=".3"/>' : '') +
+    '<path fill="' + c.far + '" d="M150 190 208 118l20 20 42-60 34 46 22-24 64 74v66H150z"/><path fill="' + c.cap + '" d="M270 78l34 46-12-5-9 9-11-12-10 11-13-5zM208 118l20 20-9-2-8 7-9-8-10 3zM326 100l25 29-10-3-8 7-8-10-9 4-6-7z"/>' +
+    (k === 'summer' ? '<path fill="' + c.mid + '" d="M-1300 184h1690v60h-1690z"/><path d="M40 196h60M150 192h50M250 198h70" stroke="#fff" opacity=".5" stroke-width="2" stroke-linecap="round"/>' : '<path fill="' + c.mid + '" d="M-1300 190q325-44 650 0t650 0q70-34 150-12t130-10 110 8v70H-1300z"/>') +
+    '<g fill="' + c.tree + '">' + tree(232, 190, 30) + tree(254, 192, 40) + tree(346, 192, 46) + tree(372, 194, 34) + '</g>' +
+    '<path fill="' + c.near + '" d="M-1300 206q325-30 650 0t650 0q90-26 200-10t190-10v60H-1300z"/></svg>';
+  $('hero4').insertAdjacentHTML('afterbegin', land);
+  const r = (a, b) => a + Math.random() * (b - a);
+  $('fall').innerHTML = Array.from({length:c.n}, () => { const d = r(7, 13); return '<i style="--x:' + r(0, 98).toFixed(0) + '%;--w:' + r(...c.w).toFixed(1) + 'px;--d:' + d.toFixed(1) + 's;--t:-' + r(0, d).toFixed(1) + 's;--dx:' + r(-30, 40).toFixed(0) + 'px"></i>'; }).join('');
+}
+drawSeason();
 $('fbtn').onclick = openFilters;
 $('bag').onclick = openCart;
 let lockY = null;

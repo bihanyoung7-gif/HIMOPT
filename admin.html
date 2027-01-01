@@ -56,6 +56,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut)}label>input,
 #one{position:fixed;inset:0;background:#fff;z-index:15;overflow:auto;padding:12px 12px calc(110px + env(safe-area-inset-bottom,0px))}#one>div{max-width:696px;margin:auto;display:grid;gap:12px}
 .save{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e3e5e9;padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px))}
 .save .g2{max-width:696px;margin:auto;grid-template-columns:1fr 2fr}.save p{text-align:center;font-size:14px;font-weight:700;margin-bottom:6px}
+.lab{font-weight:800;margin-top:4px}.chips u{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:7px;vertical-align:-3px;box-shadow:0 0 0 1.5px #0002,0 0 0 3px #fff8}
 /* анимации: короткие, без мельтешения */
 button,.pick,.item{transition:transform .16s cubic-bezier(.3,1.6,.5,1),background .2s,color .2s,opacity .2s}
 button:active:not(:disabled),.pick:active{transform:scale(.94)}.item:active:not(:disabled){transform:scale(.98)}
@@ -116,8 +117,17 @@ const TAGS = ['новинка','хит','кожа','зима','классика'
 const W = 800, H = 900;
 
 let goods = [], arts = new Set(), per = 3, busy = false, shoes = true;
-const common = {name:'', brand:'', cat:'', price:'', rowPrice:'', rowQty:'', sizes:'', tags:'', about:''};
+const common = {name:'', brand:'', cat:'', price:'', rowPrice:'', rowQty:'', sizes:'', colors:'', tags:'', about:''};
 const BLANK = {...common};
+const COLORS = {'чёрный':'#16161a','коричневый':'#6b4226','бежевый':'#dcc3a1','белый':'#ffffff','молочный':'#f6efe0','серый':'#8d9095','бордовый':'#7a1f32','красный':'#d3242f','розовый':'#f2a3b8','синий':'#22407f','голубой':'#8fc3ea','зелёный':'#2f7d4f','хаки':'#6b6b3f','жёлтый':'#f4cf3a','рыжий':'#c8692b','золотой':'#d4af58','серебристый':'#c9ced6'};
+// теги и цвета, которые уже встречались: новый сразу попадает сюда и остаётся кнопкой
+const POOL = {tags:[...TAGS], colors:Object.keys(COLORS)};
+const parts = v => [...new Set(String(v || '').toLowerCase().split(',').map(t => t.trim().replace(/^ч[её]рный$/, 'чёрный').replace(/^зел[её]ный$/, 'зелёный').replace(/^ж[её]лтый$/, 'жёлтый')).filter(Boolean))];
+function learn(key, list) {
+  const fresh = list.filter(t => !POOL[key].includes(t));
+  if (!fresh.length) return;
+  POOL[key].push(...fresh); document.dispatchEvent(new Event('pool'));
+}
 const words = s => String(s).split(/[\s,;]+/).filter(Boolean);
 
 // тихие короткие звуки; кнопка «Звуки» в профиле каталога выключает и эти
@@ -273,9 +283,31 @@ function fields(o, isCommon) {
   };
   li.addEventListener('input', () => paintSizes()); paintSizes();
   box.append(line, picked, chips);
-  const tags = () => o.tags.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-  const ti = inp('tags', 'Теги через запятую');
-  box.append(seg(TAGS.map(t => [t, t]), v => tags().includes(v), v => { const t = tags(); o.tags = (t.includes(v) ? t.filter(x => x !== v) : [...t, v]).join(', '); ti.querySelector('input').value = o.tags; }), ti);
+  // цвета и теги: кнопки плюс строка, куда можно вписать своё
+  const many = (key, label, extra) => {
+    const line = inp(key, label, extra), i = line.querySelector('input'), w = el('div', {className:'chips'}), made = {};
+    const paint = hit => { const have = parts(o[key]); for (const v in made) made[v].className = (have.includes(v) ? 'on' : '') + (hit === v ? ' pop' : ''); };
+    const grow = () => {
+      POOL[key].forEach(v => {
+        if (made[v]) return;
+        const b = made[v] = el('button', {type:'button'});
+        if (COLORS[v] && key === 'colors') b.append(el('u', {style:'background:' + COLORS[v]}));
+        b.append(v);
+        b.onclick = () => { const t = parts(o[key]); o[key] = i.value = (t.includes(v) ? t.filter(x => x !== v) : [...t, v]).join(', '); paint(v); };
+        w.append(b);
+      });
+      paint();
+    };
+    grow();
+    const onPool = () => w.isConnected ? grow() : document.removeEventListener('pool', onPool);
+    document.addEventListener('pool', onPool);
+    i.addEventListener('input', () => paint());
+    i.addEventListener('change', () => { learn(key, parts(o[key])); paint(); });
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
+    return [w, line];
+  };
+  box.append(el('p', {className:'lab', textContent:'Цвета, в которых есть эта модель'}), ...many('colors', 'Своего цвета нет в кнопках? Впишите через запятую', {placeholder:'чёрный, коричневый'}));
+  box.append(el('p', {className:'lab', textContent:'Теги'}), ...many('tags', 'Новый тег впишите сюда, он станет кнопкой', {placeholder:'зима, евро-мех'}));
   const ta = el('textarea', {value:o.about, placeholder:'Материал, подкладка, высота каблука'}); ta.oninput = () => { o.about = ta.value; };
   box.append(el('label', {}, 'Описание', ta));
   return box;
@@ -317,7 +349,7 @@ function card(g) {
   const del = el('button', {type:'button', className:'x', textContent:'Убрать'}); del.onclick = () => { if (busy) return; goods = goods.filter(x => x !== g); drawList(); };
   const copy = el('button', {type:'button', textContent:'Заполнить как у прошлого'});
   const prev = goods[goods.indexOf(g) - 1];
-  copy.hidden = !prev; copy.onclick = () => { ['name','brand','cat','price','rowPrice','rowQty','sizes','tags','about'].forEach(k => { g[k] = prev[k]; }); drawList(); };
+  copy.hidden = !prev; copy.onclick = () => { ['name','brand','cat','price','rowPrice','rowQty','sizes','colors','tags','about'].forEach(k => { g[k] = prev[k]; }); drawList(); };
   const more = el('label', {className:'pick add'}, '+ фото', el('input', {type:'file', accept:'image/*,video/*', multiple:true}));
   const addHere = async e => { const f = [...e.target.files]; if (busy || !f.length) return; busy = true; $('go').disabled = true; await takeFiles(f, p => g.photos.push(p), x => setVideo(g, x)); busy = false; drawList(); };
   more.lastChild.onchange = addHere;
@@ -385,12 +417,16 @@ async function upload(g) {
   }
 }
 const num = v => String(v).replace(/\D/g, '');
+// скрипт в таблице не знает про цвета: молча потерять их нельзя
+const OLD = 'Цвет не запишется: в таблице старый скрипт. Обновите его и развёртывание.';
+const noColors = () => mine && mine.length && mine[0].colors === undefined;
 async function saveGood(g) {
+  if (g.colors.trim() && noColors()) throw new Error(OLD);
   await upload(g);
   const art = g.art.trim();
   mark(g, '', 'Записываю в таблицу…');
   await call('/admin/add', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({product:{art, name:g.name.trim(), brand:g.brand.trim(), cat:g.cat, price:num(g.price), rowPrice:num(g.rowPrice), rowQty:num(g.rowQty),
-    sizes:words(g.sizes).join(' '), photos:g.photos.map(p => p.url).join(' '), tags:g.tags.trim(), stock:'да', video:g.videoUrl, about:g.about.trim()}})});
+    sizes:words(g.sizes).join(' '), photos:g.photos.map(p => p.url).join(' '), tags:parts(g.tags).join(', '), colors:parts(g.colors).join(', '), stock:'да', video:g.videoUrl, about:g.about.trim()}})});
   arts.add(art.toLowerCase());
   $('hello').textContent = 'Сейчас в таблице товаров: ' + arts.size;
 }
@@ -476,6 +512,7 @@ const isOff = o => /^(нет|no|0)$/i.test(o.stock);
 const som = v => { const n = num(v); return n ? Number(n).toLocaleString('ru-RU') + ' сом' : 'нет цены'; };
 function useList(d) {
   mine = d.goods || null; arts = new Set(d.arts.map(a => a.toLowerCase()));
+  (mine || []).forEach(o => { learn('tags', parts(o.tags)); learn('colors', parts(o.colors)); });
   $('brands').replaceChildren(...d.brands.map(b => el('option', {value:b})));
   $('hello').textContent = 'Сейчас в таблице товаров: ' + d.arts.length;
 }
@@ -508,11 +545,11 @@ function drawMine() {
   if (!list.length) $('mlist').append(el('p', {className:'mut', textContent:'Ничего не нашлось.', style:'margin-top:14px'}));
 }
 $('find').oninput = drawMine;
-const clean = o => ({name:o.name.trim(), brand:o.brand.trim(), cat:o.cat, price:num(o.price), rowPrice:num(o.rowPrice), rowQty:num(o.rowQty), sizes:words(o.sizes).join(' '), tags:o.tags.trim(), about:o.about.trim(), stock:o.stock,
+const clean = o => ({name:o.name.trim(), brand:o.brand.trim(), cat:o.cat, price:num(o.price), rowPrice:num(o.rowPrice), rowQty:num(o.rowQty), sizes:words(o.sizes).join(' '), tags:o.tags.trim(), colors:parts(o.colors).join(', '), about:o.about.trim(), stock:o.stock,
   photos:o.photos.map(p => p.url || 'новое').join(' '), video:o.video ? 'новое' : o.videoUrl});
 function openOne(o) {
   const files = o.photos.split(/[\s,;]+/).filter(Boolean);
-  one = {...o, edit:true, raw:o, cat:catName(o.cat), stock:isOff(o) ? 'нет' : 'да', photos:files.map(u => ({url:u, old:true, x:0, y:0, s:1, r:0, f:1, l:0})), video:null, videoUrl:o.video, state:'', text:''};
+  one = {...o, colors:o.colors || '', edit:true, raw:o, cat:catName(o.cat), stock:isOff(o) ? 'нет' : 'да', photos:files.map(u => ({url:u, old:true, x:0, y:0, s:1, r:0, f:1, l:0})), video:null, videoUrl:o.video, state:'', text:''};
   one.before = clean(one);
   document.body.style.overflow = 'hidden'; slideIn('one'); drawOne(); $('one').scrollTop = 0;
 }
@@ -545,6 +582,7 @@ async function saveOne() {
   if (!was.sizes && now.sizes && now.stock === 'нет' && !g.stockSet) { g.stock = now.stock = 'да'; }
   const keys = Object.keys(now).filter(k => now[k] !== was[k]);
   if (!keys.length) { mark(g, '', 'Вы ничего не поменяли.'); return; }
+  if (keys.includes('colors') && noColors()) { mark(g, 'bad', OLD); snd('bad'); return; }
   busy = true; $('go2').disabled = true; $('go2').classList.add('work');
   try {
     if (keys.includes('photos') || keys.includes('video')) await upload(g);
