@@ -459,6 +459,16 @@ header.sea{padding-top:0}
 #quick{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:2px 12px 4px;scrollbar-width:none}#quick::-webkit-scrollbar{display:none}#quick>*{flex:none}
 @media(prefers-reduced-motion:reduce){.fall{display:none}}
 @media(min-width:800px){.hero4 .land{left:auto;right:0;width:560px;overflow:visible}.hero4{margin:0 0 12px;padding:16px 24px 20px;border-radius:0 0 30px 30px}.hero4 h1{font-size:34px}}
+.own{position:relative;display:block;width:100%;margin:0 0 14px;padding:18px 118px 18px 18px;border:0;border-radius:22px;background:linear-gradient(135deg,#8a273b,#5a1424);color:#fff;text-align:left;overflow:hidden;font:inherit;cursor:pointer}
+.own .ownt{display:block}.own em{font-style:normal;white-space:nowrap}.own b{display:block;font-size:20px;line-height:1.2;font-weight:900;letter-spacing:-.3px}.own small{display:block;margin:7px 0 13px;font-size:13px;line-height:1.4;color:#f6dfe3}.own i{display:inline-block;font-style:normal;font-weight:800;font-size:14px;background:#fff;color:#8a273b;border-radius:12px;padding:10px 16px}
+.own svg{position:absolute;right:20px;top:24px;width:88px;transform:rotate(7deg)}.own:active{transform:scale(.98)}
+.promo5{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9;display:flex;align-items:center;background:#fff;color:#000;border-radius:22px;box-shadow:0 12px 44px rgba(0,0,0,.34);transform:translateY(-170%);visibility:hidden;transition:transform .5s cubic-bezier(.2,1.25,.4,1),visibility .5s}
+.promo5.on{transform:none;visibility:visible}.p5b{flex:1;min-width:0;display:flex;align-items:center;gap:13px;padding:14px 0 14px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.p5i{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--accent);font-size:27px}.promo5 b{display:block;font-size:16px;line-height:1.25;font-weight:900}.promo5 small{display:block;margin-top:3px;font-size:12.5px;line-height:1.35;color:#66666c}.p5x{flex:none;width:46px;height:60px;border:0;background:none;color:#77777d;font-size:16px;cursor:pointer}
+@media(min-width:600px){.promo5{left:50%;right:auto;width:440px;margin-left:-220px}}@media(prefers-reduced-motion:reduce){.promo5{transition:none}}
+.promo5 em{display:block;font-style:normal;font-size:11.5px;color:#77777d;margin-bottom:2px}
+.deal10{display:block;width:100%;margin:0 0 14px;padding:16px 18px;border:2px solid var(--accent);border-radius:22px;background:#fff;color:#000;font:inherit;text-align:left;cursor:pointer}.deal10 b{display:block;font-size:18px;line-height:1.25;font-weight:900}.deal10 small{display:block;font-size:12.5px;line-height:1.4;color:#66666c}.deal10:active{transform:scale(.98)}
+.pips{display:flex;align-items:center;gap:5px;margin:12px 0}.pips i{flex:1;height:10px;border-radius:5px;background:var(--accent)}.pips u{text-decoration:none;font-size:24px;line-height:1;margin-left:3px}
 </style>
 </head>
 <body>
@@ -485,6 +495,7 @@ header.sea{padding-top:0}
 <div class="added" id="added"></div>
 <div class="sheet" id="csheet"><div class="panel" id="cpanel"></div></div>
 <div class="toast" id="toast"></div>
+<div class="promo5" id="promo5" role="status"><button class="p5b" id="p5go"><span class="p5i">🎁</span><span><em>HIM OPT · сейчас</em><b id="p5t"></b><small id="p5s"></small></span></button><button class="p5x" id="p5x" aria-label="Закрыть">✕</button></div>
 <div class="sheet" id="osheet"><div class="panel" id="opanel"></div></div>
 <div class="sheet" id="nsheet"><div class="panel" id="npanel"></div></div>
 <div class="sheet" id="tsheet"><div class="panel">
@@ -498,6 +509,9 @@ header.sea{padding-top:0}
 <script>
 const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSpBQDub3VR0BhyA0PsmRxcfY8zSTT1Ptb_RXaQe0E2cK3OD0fwxKFO0FbcKtqiy7CWv3MFoJ4c_VlJ/pub?gid=0&single=true&output=csv';
 const MANAGER = 'bihanyoung7';
+// реклама акции: уведомление через 5 секунд после входа и карточка в профиле; чтобы выключить, оставьте первую строку пустой: ''
+const PROMO_TITLE = 'Купите 10 пар, 11-я бесплатно';
+const PROMO_TEXT = 'В подарок самая дешёвая пара из заказа или модель из нашего списка';
 const BOT_LINK = 'https://t.me/HANINMOVEOPT_BOT';
 const API = 'https://throbbing-poetry-f490him-opt-bot.bihanyoung7.workers.dev';
 const SIZES = [['33','21,5'],['34','22'],['35','22,5'],['36','23'],['37','23,5'],['38','24'],['39','24,5'],['40','25,5'],['41','26'],['42','26,5'],['43','27,5'],['44','28'],['45','29']];
@@ -925,6 +939,9 @@ function drawProfile() {
     '<div><h2>' + esc(name) + '</h2>' + (u.username ? '<div class="muted">@' + esc(u.username) + '</div>' : '') + '</div></div>' +
     '<div class="stats"><button class="stat" id="sfav"><b>' + items.filter(i => fav.includes(i.art)).length + '</b>в избранном</button>' +
     '<button class="stat" id="sord"><b>' + (orders.length + myDeals().length) + '</b>в заказах</button></div>' +
+    (PROMO_TITLE ? '<button class="deal10" id="deal10"><b>' + esc(PROMO_TITLE) + '</b><span class="pips" aria-hidden="true">' + '<i></i>'.repeat(10) + '<u>🎁</u></span><small>' + esc(PROMO_TEXT) + '</small></button>' : '') +
+    '<button class="own" id="own"><span class="ownt"><b>Хотите себе такой же <em>мини-апп?</em></b><small>Сделаю магазин в Телеграме для вашего товара: одежда, сумки, косметика и другое</small><i>Написать мне</i></span>' +
+    '<svg viewBox="0 0 84 150" aria-hidden="true"><rect x="2" y="2" width="80" height="160" rx="15" fill="#1b0a0f" stroke="#ffffff55" stroke-width="2"/><rect x="8" y="9" width="68" height="150" rx="9" fill="#fff"/><rect x="14" y="16" width="34" height="6" rx="3" fill="#8a273b"/><circle cx="67" cy="19" r="4" fill="#8a273b"/><rect x="14" y="28" width="56" height="30" rx="7" fill="#8a273b"/><rect x="20" y="36" width="26" height="5" rx="2.5" fill="#fff"/><rect x="20" y="45" width="17" height="4" rx="2" fill="#ffffff99"/><g fill="#f1e4e6"><rect x="14" y="65" width="25" height="28" rx="6"/><rect x="45" y="65" width="25" height="28" rx="6"/><rect x="14" y="111" width="25" height="28" rx="6"/><rect x="45" y="111" width="25" height="28" rx="6"/></g><g fill="#1d1d1f"><rect x="14" y="97" width="17" height="4" rx="2"/><rect x="45" y="97" width="20" height="4" rx="2"/></g></svg></button>' +
     '<button class="btn big" id="write">Написать в Телеграм</button><button class="btn big light" id="snd">' + soundText() + '</button>' +
     '<p class="muted">Цены и наличие уточняйте в чате.</p></div>';
   $('apply').onclick = () => { const p = findPromo($('promo').value); $('pmsg').textContent = p ? 'Промокод действует: скидка ' + som(p.amount) + '. Введите его при оформлении заказа.' : $('promo').value.trim() ? 'Такого активного промокода нет' : 'Введите промокод'; };
@@ -932,6 +949,8 @@ function drawProfile() {
   $('sfav').onclick = () => goTab('fav');
   $('sord').onclick = () => goTab('orders');
   $('write').onclick = () => write('');
+  if ($('deal10')) $('deal10').onclick = () => goTab('catalog');
+  $('own').onclick = () => write('Здравствуйте! Хочу себе такой же мини-апп. Продаю: ');
   $('snd').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('sound', soundOn ? 'on' : 'off'); } catch (e) {} $('snd').textContent = soundText(); snd('size'); };
   document.querySelectorAll('.inv').forEach(x => x.onclick = invite);
 }
@@ -1443,6 +1462,18 @@ $('osheet').onclick = e => { if (e.target.id === 'osheet') closeSheet('osheet');
 $('sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet('sheet'); };
 $('fsheet').onclick = e => { if (e.target.id === 'fsheet') { closeSheet('fsheet'); render(); } };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => goTab(b.dataset.tab));
+// не показываем поверх открытого товара, корзины или оформления: ждём, пока закроют
+function showPromo() {
+  const a = document.activeElement;
+  if (document.querySelector('.sheet.open') || $('added').classList.contains('on') || (a && /INPUT|TEXTAREA/.test(a.tagName))) { setTimeout(showPromo, 1500); return; }
+  $('p5t').textContent = PROMO_TITLE; $('p5s').textContent = PROMO_TEXT;
+  const hide = () => $('promo5').classList.remove('on');
+  $('promo5').classList.add('on'); snd('size');
+  const timer = setTimeout(hide, 10000);
+  $('p5x').onclick = () => { clearTimeout(timer); hide(); };
+  $('p5go').onclick = () => { clearTimeout(timer); hide(); goTab('catalog'); };
+}
+if (PROMO_TITLE) setTimeout(showPromo, 5000);
 load();
 loadBonus();
 </script>
