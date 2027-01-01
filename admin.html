@@ -299,7 +299,7 @@ function fields(o, isCommon) {
   const brand = inp('brand', 'Бренд', {placeholder:'MOLKA'}); brand.querySelector('input').setAttribute('list', 'brands');
   if (isCommon) box.append(brand); else if (o.edit) box.append(brand); else box.append(el('div', {className:'g2'}, brand, inp('art', 'Артикул *')));
   box.append(seg(CATS, v => o.cat === v, v => { o.cat = o.cat === v ? '' : v; }));
-  box.append(el('div', {className:'g3'}, inp('price', 'Цена' + (isCommon ? '' : ' *'), {inputMode:'numeric', placeholder:'5200'}), inp('rowPrice', 'Пара в ряду', {inputMode:'numeric', placeholder:'4700'}), inp('rowQty', 'Пар в ряду', {inputMode:'numeric', placeholder:'6'})));
+  box.append(el('div', {className:'g2'}, inp('price', 'Цена' + (isCommon ? '' : ' *'), {inputMode:'numeric', placeholder:'5200'}), inp('rowPrice', 'Опт, от 4 пар', {inputMode:'numeric', placeholder:'4700'})));
   // размеры: нажал раз — одна пара, два — две
   const line = inp('sizes', 'Размеры в наличии. Нажали дважды: две пары', {placeholder:'36 37 37 38'}), chips = el('div', {className:'chips'}), picked = el('div', {className:'mine'}), li = line.querySelector('input');
   const paintSizes = hit => {
