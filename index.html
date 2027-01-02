@@ -300,7 +300,11 @@ html{overscroll-behavior:none}
 .sheet{background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .sheet .panel{border-radius:28px 28px 0 0;margin:0 6px;scrollbar-width:none}
 .sheet .panel::-webkit-scrollbar{display:none}
-#tsheet{z-index:13}
+#tsheet,#dsheet{z-index:13}#dsheet .panel{animation:up .3s ease}
+.dbox{margin:10px 0 0;padding:13px 14px;border-radius:16px;background:#fff1d2;border:1.5px solid #e9b949;color:#3a2a00;font-size:14px;line-height:1.45}.dbox b{display:block;font-size:15.5px;font-weight:900;color:#000}
+.dbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;border:0;border-radius:14px;background:var(--accent);color:#fff;font:inherit;font-size:15.5px;font-weight:900;padding:15px 12px;cursor:pointer;box-shadow:0 6px 16px rgba(138,39,59,.32)}.dbtn:active{transform:scale(.98)}
+.dnote{margin:2px 0 10px;font-size:13px;line-height:1.4;font-weight:700;color:var(--accent)}.dnote a{text-decoration:underline;cursor:pointer;white-space:nowrap}
+.drow{padding:13px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.45}.drow b{display:block;font-size:16px;font-weight:900}.drow p{display:flex;justify-content:space-between;gap:12px;margin:5px 0 0}.drow strong{white-space:nowrap}
 .cempty{text-align:center;color:var(--muted);line-height:1.6;padding:18px 0 14px}
 .btn:disabled{opacity:.6;cursor:default}
 .pbonus.cb button.used{background:#f5a50f;border-color:#f5a50f;color:#fff}
@@ -506,8 +510,18 @@ header.sea{padding-top:0}
   <div class="grip"></div>
   <span class="tag">📦 HIM OPT</span>
   <h3 class="ttl">Условия заказа</h3>
-  <p class="rules"><span id="rgift"></span>🎁 Новым клиентам 100 бонусов на первую покупку.<br>🚚 Доставка из Бишкека.<br>🏬 Самовывоз: Дордой Европа, 1 ряд. Женская обувь: 25, 26, 27 контейнер. Мужская: 29 контейнер.<br>👟 Мужская и женская обувь, в карточке указаны обычная цена и оптовая. Оптовая действует, если в заказе от 4 пар, модели и размеры можно разные.<br>📏 Поможем подобрать размер по длине стельки.<br>💳 Оплату обсудим в чате после подтверждения наличия.<br>📦 Сроки и стоимость доставки сообщим после оформления заказа.</p>
+  <p class="rules"><span id="rgift"></span>🎁 Новым клиентам 100 бонусов на первую покупку.<br>🚚 Доставка из Бишкека, её вы оплачиваете отдельно. Карго: по Бишкеку 300 сом, в регионы 350 сом, по пятницам в регионы 100 сом. Яндекс: цену показывает сам Яндекс. Другие страны: СДЭК, цену уточните у продавца.<br>🏬 Самовывоз: Дордой Европа, 1 ряд. Женская обувь: 25, 26, 27 контейнер. Мужская: 29 контейнер.<br>👟 Мужская и женская обувь, в карточке указаны обычная цена и оптовая. Оптовая действует, если в заказе от 4 пар, модели и размеры можно разные.<br>📏 Поможем подобрать размер по длине стельки.<br>💳 Оплату обсудим в чате после подтверждения наличия.<br>📦 Сроки и стоимость доставки сообщим после оформления заказа.</p>
   <div class="two"><button class="btn dark" id="tok">Понятно</button><button class="btn out" id="twrite">💬 Написать</button></div>
+</div></div>
+<div class="sheet" id="dsheet"><div class="panel">
+  <div class="grip"></div>
+  <h3 class="ttl">🚚 Условия доставки</h3>
+  <div class="dbox"><b>Доставку вы оплачиваете отдельно</b>Она не входит в цену обуви и в сумму заказа.</div>
+  <div class="drow"><b>Карго</b><p><span>По Бишкеку, привозят до 12 ночи</span><strong>300 сом</strong></p><p><span>В регионы Кыргызстана</span><strong>350 сом</strong></p><p><span><b>В регионы по пятницам</b></span><strong>100 сом</strong></p></div>
+  <div class="drow"><b>Яндекс Доставка</b>Цену показывает сам Яндекс, она зависит от адреса. Мы на неё не влияем.</div>
+  <div class="drow"><b>Самовывоз</b>Бесплатно. Дордой Европа, 1 ряд. Женская обувь: 25, 26, 27 контейнер. Мужская: 29 контейнер.</div>
+  <div class="drow"><b>Россия и другие страны</b>Отправляем через СДЭК. Стоимость и сроки уточните у продавца.</div>
+  <div class="two"><button class="btn dark" id="dok">Понятно</button><button class="btn out" id="dwrite">💬 Уточнить</button></div>
 </div></div>
 <div class="sheet" id="fsheet"><div class="panel" id="fpanel"></div></div>
 <script>
@@ -1155,7 +1169,7 @@ function drawCart() {
         '<div class="price">' + som(unitOf(l.i, qty) * l.c.qty) + '</div><div class="muted">(' + (isOpt(l.i, qty) ? '<s>' + som(priceOf(l.i)) + '</s> ' : '') + som(unitOf(l.i, qty)) + ' × ' + l.c.qty + ')</div></div>' +
         '<div class="qty"><button class="minus">−</button><b>' + l.c.qty + '</b><button class="plus">+</button></div><button class="rm" aria-label="Убрать">×</button></div>').join('') +
       optBox(sum, qty) + (GIFT_EVERY && sum.retail ? '<div class="gift">🎁 После оплаты засчитаем ' + pairs(sum.retail).replace('пара', 'пару') + ' по акции «10 + 1»</div>' : '') +
-      '<div class="sum"><span><b>Итого</b> <small>цены за пару</small></span><strong>' + som(total - used) + '</strong></div>' +
+      '<div class="sum"><span><b>Итого</b> <small>цены за пару</small></span><strong>' + som(total - used) + '</strong></div><div class="dnote">🚚 Доставка оплачивается отдельно. <a id="cterms">Условия доставки</a></div>' +
       (off > 0 ? bonusBox(total, off) : '') +
       '<button class="btn big dark" id="corder">Оформить заказ</button><button class="btn big out" id="cgo">Продолжить покупки</button>');
   $('cgo').onclick = closeCart;
@@ -1166,6 +1180,7 @@ function drawCart() {
     el.querySelector('.plus').onclick = () => { c.qty = Math.min(99, c.qty + 1); saveCart(); drawCart(); };
     el.querySelector('.rm').onclick = () => { cart = cart.filter(x => x !== c); saveCart(); drawCart(); };
   });
+  $('cterms').onclick = () => openSheet('dsheet');
   if (off > 0) $('cuse').onclick = () => { useBonus = !useBonus; drawCart(); };
   $('corder').onclick = () => { $('csheet').classList.remove('open'); openCheckout(lines.map(l => ({i:l.i, size:l.c.size, qty:l.c.qty, color:l.c.color})), true); };
 }
@@ -1177,6 +1192,13 @@ function bonusBox(total, off) {
 const myPromos = () => (bonus && bonus.promos) || [];
 const findPromo = v => myPromos().find(p => p.code === String(v).trim().toUpperCase());
 const DELIVERY = ['Яндекс Доставка','Карго','Самовывоз','Другой способ'];
+// что написать клиенту про доставку, когда он выбрал способ
+const DELIVERY_NOTE = {
+  'Яндекс Доставка':['Доставку оплачиваете вы, отдельно', 'Цену показывает сам Яндекс, она зависит от адреса.'],
+  'Карго':['Доставку оплачиваете вы, отдельно', 'По Бишкеку 300 сом, привозят до 12 ночи. В регионы Кыргызстана 350 сом, а по пятницам 100 сом.'],
+  'Самовывоз':['За доставку платить не нужно', 'Вы сами забираете заказ: Дордой Европа, 1 ряд.'],
+  'Другой способ':['Доставку оплачиваете вы, отдельно', 'В Россию и другие страны через СДЭК. Цену уточните у продавца.']
+};
 const PAYMENT = ['Предоплата переводом','Предоплата по номеру карты'];
 let draftComment = '';
 function openCheckout(list, fromCart) {
@@ -1197,16 +1219,24 @@ function openCheckout(list, fromCart) {
     list.map(l => '<div class="oline"><span>' + esc(fullName(l.i, l.color)) + ' · арт. ' + esc(l.i.art) + (l.size ? ' · ' + esc(l.size) + ' EU' : '') + ' × ' + l.qty + '</span><b>' + som(unitOf(l.i, count) * l.qty) + '</b></div>').join('') + optBox(sum, count) +
     field('name', 'Имя и фамилия', 'Ваше имя') + field('phone', 'Телефон', '+996 700 123 456', 'type="tel"') +
     '<label class="flab">Доставка</label>' + opts('delivery', DELIVERY) +
+    '<div class="dbox" id="dbox" aria-live="polite"></div><button class="dbtn" id="dterms">🚚 Условия доставки</button>' +
     '<label class="flab">Оплата</label>' + opts('pay', PAYMENT) +
     field('address', 'Город и адрес', 'Город, улица, дом') +
     '<div id="obonus"></div>' +
     '<label class="flab">Промокод (если есть)</label><div class="row"><input class="inp" id="opromo" placeholder="КОД"><button class="btn out" id="oapply">Применить</button></div><div class="muted" id="opmsg"></div>' +
     '<label class="flab">Комментарий (необязательно)</label><textarea class="inp" id="ocomment" rows="3" placeholder="Когда отправить, подберите размер…">' + esc(f.comment) + '</textarea>' +
-    '<div class="sum ot"><span>Итого</span><strong id="ototal"></strong></div><div class="oerr" id="oerr"></div>' +
+    '<div class="sum ot"><span>Итого за обувь</span><strong id="ototal"></strong></div><div class="dnote" id="dnote"></div><div class="oerr" id="oerr"></div>' +
     '<button class="btn big dark" id="osend">Подтвердить заказ</button>' +
     '<p class="muted onote">Мы свяжемся с вами в Telegram, подтвердим наличие и подскажем, как оплатить. <a id="orules">Условия заказа</a></p>';
   openSheet('osheet');
   $('opanel').scrollTop = 0;
+  const drawDelivery = () => {
+    const d = DELIVERY_NOTE[f.delivery], own = f.delivery === 'Самовывоз';
+    $('dbox').innerHTML = '<b>' + d[0] + '</b>' + d[1];
+    $('dnote').textContent = own ? '🏬 Самовывоз: доставка не нужна' : f.delivery === 'Карго' ? '🚚 Плюс доставка: по Бишкеку 300 сом, в регионы 350 сом, по пятницам в регионы 100 сом' : '🚚 Плюс доставка, её вы оплачиваете отдельно';
+  };
+  drawDelivery();
+  $('dterms').onclick = () => openSheet('dsheet');
   const drawBonus = () => {
     const p = findPromo($('opromo').value);
     $('obonus').innerHTML = off() > 0 && !p ? bonusBox(total, off()) : '';
@@ -1223,6 +1253,7 @@ function openCheckout(list, fromCart) {
     f[box.dataset.f] = b.textContent;
     keep();
     box.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b));
+    drawDelivery();
   }));
   $('opromo').oninput = drawBonus;
   $('oapply').onclick = () => {
@@ -1268,7 +1299,7 @@ function openCheckout(list, fromCart) {
     } else {
       closeSheet('osheet');
       write('Здравствуйте! Хочу оформить заказ:\n' + order.items.map((x, n) => (n + 1) + '. ' + x.name + ', арт. ' + x.art + (x.size ? ', размер ' + x.size : '') + ' × ' + x.qty).join('\n') +
-        '\nИтого: ' + som(order.total) + (used ? ' (списать ' + used + ' бонусов)' : '') + '\n' + f.name + ', ' + f.phone + '\n' + f.delivery + (f.address ? ', ' + f.address : '') + '\nОплата: ' + f.pay +
+        '\nИтого: ' + som(order.total) + ' без доставки' + (used ? ' (списать ' + used + ' бонусов)' : '') + '\n' + f.name + ', ' + f.phone + '\n' + f.delivery + (f.address ? ', ' + f.address : '') + '\nОплата: ' + f.pay +
         (f.promo ? '\nПромокод: ' + f.promo : '') + (f.comment ? '\n' + f.comment : '') + (bonus ? '\nМой код: ' + bonus.id : ''));
     }
   };
@@ -1528,6 +1559,9 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
 $('csheet').onclick = e => { if (e.target.id === 'csheet') closeCart(); };
 $('nsheet').onclick = e => { if (e.target.id === 'nsheet') closeSheet('nsheet'); };
 $('terms').onclick = () => openSheet('tsheet');
+$('dok').onclick = () => closeSheet('dsheet');
+$('dsheet').onclick = e => { if (e.target.id === 'dsheet') closeSheet('dsheet'); };
+$('dwrite').onclick = () => write('Здравствуйте! Хочу уточнить стоимость доставки. Мой город: ');
 $('tok').onclick = () => closeSheet('tsheet');
 $('tsheet').onclick = e => { if (e.target.id === 'tsheet') closeSheet('tsheet'); };
 $('twrite').onclick = () => write('Здравствуйте! Хочу уточнить условия заказа.' + (bonus ? ' Мой код: ' + bonus.id : ''));
